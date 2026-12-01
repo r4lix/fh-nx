@@ -7,10 +7,10 @@
 
 extern void fh_log(const char *fmt, ...);   /* main.c: log.txt + nxlink */
 
-/* With a clock manager running (Horizon OC's hoc:clk, sys-clk's sysclk:ipc) a plain clkrst request is accepted and then undone by the
+/* With a clock manager running (Horizon OC's hoc:clk, sys-clk 2.x's sys:clk, older sys-clk's sysclk:ipc) a plain clkrst request is accepted and then undone by the
  * manager, which owns the clocks. So the boost goes through the manager's temporary override (command 8 SetOverride, module 0 = CPU),
  * as its own overlay does; 0 Hz removes the override and the manager's profile/stock clock applies again. Without a manager, clkrst. */
-static const char *s_mgr;      /* "hoc:clk" / "sysclk:ipc", or NULL */
+static const char *s_mgr;      /* "hoc:clk" / "sys:clk" / "sysclk:ipc", or NULL */
 static ClkrstSession s_sess;
 static int s_open;             /* clkrst fallback session */
 static u32 s_orig_hz;          /* clkrst fallback: what the console ran at before we touched it */
@@ -41,8 +41,19 @@ int cpu_boost_read_setting(const char *ini_path) {
     return mhz < 0 ? CPU_BOOST_AUTO : mhz;
 }
 
+/* sm waits for a service nobody registered instead of failing, so smGetService("hoc:clk") on a console without Horizon OC blocks the
+ * main thread forever (grey screen, nothing logged: r4lix/fh-nx#4). Atmosphere's sm answers "is it registered?" at once with its
+ * HasService command (65100); only then is the service requested. Without Atmosphere's sm the answer is "no": nothing is waited for. */
+static int sm_has_service(const char *name) {
+    SmServiceName n = smEncodeName(name);
+    u8 has = 0;
+    Result rc = serviceDispatchInOut(smGetServiceSession(), 65100, n, has);
+    return R_SUCCEEDED(rc) && has;
+}
+
 static Result mgr_override(u32 hz) {
     Service s;
+    if (!sm_has_service(s_mgr)) return MAKERESULT(Module_Libnx, LibnxError_NotFound);   /* the manager went away: do not wait for it */
     Result rc = smGetService(&s, s_mgr);
     if (R_FAILED(rc)) return rc;
     struct { u32 module; u32 hz; } args = { 0, hz };
@@ -84,9 +95,10 @@ void cpu_boost_init(int mhz) {
     s_level = 0;
     s_target_mhz = s_auto ? 0 : mhz;
     Service s;
-    for (int i = 0; i < 2 && !s_mgr; i++) {
-        const char *nm = i == 0 ? "hoc:clk" : "sysclk:ipc";
-        if (R_SUCCEEDED(smGetService(&s, nm))) { serviceClose(&s); s_mgr = nm; }
+    static const char *const k_mgrs[] = { "hoc:clk", "sys:clk", "sysclk:ipc" };   /* Horizon OC, sys-clk 2.x, older sys-clk builds: same command 8 */
+    for (int i = 0; i < 3 && !s_mgr; i++) {
+        const char *nm = k_mgrs[i];
+        if (sm_has_service(nm) && R_SUCCEEDED(smGetService(&s, nm))) { serviceClose(&s); s_mgr = nm; }
     }
     if (!s_mgr) {
         if (R_SUCCEEDED(clkrstInitialize())) {
