@@ -26,9 +26,6 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 3. Launch **Fear & Hunger** from the homebrew menu. For full speed, open the homebrew menu through a game (hold **R** while
    starting any game): the game then runs with V8's JIT. Opened from the album it still works, just slower.
 
-`fh-nx-quickjs.nro` (**Fear & Hunger (QuickJS)** in the menu) is the previous, slower engine, kept as a fallback: use it if the
-main one has a problem in some scene, and please report it.
-
 Hold **-** for 2 seconds in game for the menu: mods, controls, system settings (CPU clock, widescreen, performance overlay) and
 a Debug tab for testing.
 
@@ -37,6 +34,5 @@ Saves are written to `sdmc:/switch/fh-nx/save`.
 
 ## Building
 
-`host/Makefile` builds the QuickJS version (needs devkitPro and a quickjs-ng checkout, `QJS=`). The V8 version: run
-`tools/get_switch_v8.sh` once (fetches the switch-v8 libraries), then `make -f Makefile.v8` in `host/`. Notes on the V8 port:
+Needs devkitPro. Run `tools/get_switch_v8.sh` once (fetches the switch-v8 libraries), then `make -f Makefile.v8` in `host/`. Notes on the V8 port:
 `docs/engine-alternatives.md`.
