@@ -101,11 +101,13 @@ void cpu_boost_init(int mhz) {
         if (sm_has_service(nm) && R_SUCCEEDED(smGetService(&s, nm))) { serviceClose(&s); s_mgr = nm; }
     }
     if (!s_mgr) {
-        if (R_SUCCEEDED(clkrstInitialize())) {
-            if (R_SUCCEEDED(clkrstOpenSession(&s_sess, PcvModuleId_CpuBus, 3))) { s_open = 1; clkrstGetClockRate(&s_sess, &s_orig_hz); }
+        Result rc = clkrstInitialize(), rc2 = 0;
+        if (R_SUCCEEDED(rc)) {
+            rc2 = clkrstOpenSession(&s_sess, PcvModuleId_CpuBus, 3);
+            if (R_SUCCEEDED(rc2)) { s_open = 1; clkrstGetClockRate(&s_sess, &s_orig_hz); }
             else clkrstExit();
         }
-        if (!s_open) { fh_log("cpu: no clock manager and no clkrst, clock left alone\n"); return; }
+        if (!s_open) { fh_log("cpu: no clock manager and no clkrst (init rc 0x%x, session rc 0x%x), clock left alone\n", rc, rc2); return; }
     }
     if (s_auto) fh_log("cpu: %s, auto clock\n", s_mgr ? s_mgr : "clkrst (no clock manager running)");
     else fh_log("cpu: %s, setting %d MHz\n", s_mgr ? s_mgr : "clkrst (no clock manager running)", mhz);

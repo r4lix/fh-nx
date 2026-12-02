@@ -68,21 +68,28 @@ static EGLContext s_context;
 static EGLSurface s_surface;
 
 static int egl_start(void) {
+    /* each step is logged before it runs: a console that stays grey at boot shows in log.txt which call never returned (fh-nx#5) */
+    say("egl: display\n");
     s_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    say("egl: initialize\n");
     if (!s_display || !eglInitialize(s_display, NULL, NULL)) { say("eglInitialize failed\n"); return 0; }
     eglBindAPI(EGL_OPENGL_ES_API);
+    say("egl: config\n");
     static const EGLint cfg_attr[] = {EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
                                       EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE};
     EGLConfig cfg;
     EGLint n = 0;
     if (!eglChooseConfig(s_display, cfg_attr, &cfg, 1, &n) || n < 1) { say("eglChooseConfig failed\n"); return 0; }
+    say("egl: window\n");
     NWindow *win = nwindowGetDefault();
     nwindowSetDimensions(win, WIDTH, HEIGHT);
     s_surface = eglCreateWindowSurface(s_display, cfg, win, NULL);
     if (!s_surface) { say("eglCreateWindowSurface failed\n"); return 0; }
+    say("egl: context\n");
     static const EGLint ctx_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
     s_context = eglCreateContext(s_display, cfg, EGL_NO_CONTEXT, ctx_attr);
     if (!s_context) { say("eglCreateContext failed\n"); return 0; }
+    say("egl: make current\n");
     eglMakeCurrent(s_display, s_surface, s_surface, s_context);
     eglSwapInterval(s_display, 1);
     say("GL: %s | %s | %s\n", glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION));
