@@ -1906,6 +1906,17 @@ static JSValue nx_surface_from_rgba(JSContext *ctx, JSValueConst self, int argc,
     JS_SetOpaque(o, s);
     return o;
 }
+/* For the video player (video.c): a surface it writes frames into and hands to JS as often as it likes. */
+void *js_canvas_surface_new(int w, int h) { return surface_new(w, h); }
+uint8_t *js_canvas_surface_pixels(void *s) { return ((Surface *)s)->b->px; }
+void js_canvas_surface_unref(void *s) { surface_unref(s); }
+JSValue js_canvas_surface_wrap(JSContext *ctx, void *s) {
+    ((Surface *)s)->refs++;
+    JSValue o = JS_NewObjectClass(ctx, surface_class);
+    JS_SetOpaque(o, s);
+    return o;
+}
+
 /* decodeImage(bytes) -> {surface, width, height} or null. PNG only (what MV ships). The decoder's
  * malloc'd RGBA buffer becomes the surface's pixel store without a copy. */
 static JSValue nx_decode_image(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv) {

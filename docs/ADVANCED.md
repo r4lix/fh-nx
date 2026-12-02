@@ -47,7 +47,8 @@ Widescreen is the PC **Fear & Hunger Widescreen Mod** (1280x720, the Switch's ow
 not part of this repository. To set it up:
 
 1. Copy the contents of the mod's `www` folder (`img/`, `js/plugins/`) to `sdmc:/switch/fh-nx/mods/widescreen-1280/`. Its
-   `js/plugins.js` is not needed.
+   `js/plugins.js` is not needed, and leave out its `js/plugins/FilterController.js`: it is the game's own with a stray line
+   (`setfilter 0 0 0 0`) that stops the plugin from loading, and with it the game's screen filter effects.
 2. Add the two files from `extras/widescreen-mod/` of this repository: `mod.json` and `js/plugins/CenterCharacterSelect.js`
    (centres the character select portraits, which the mod leaves at the left).
 3. In game, hold **−** > System > **Widescreen**, then Apply. The button is the same switch as the mod's checkbox in the Mods
@@ -55,14 +56,11 @@ not part of this repository. To set it up:
 
 ## Intro video
 
-The "New Game" intro is a WebM, and the Switch has no video decoder. Convert it once on a PC to an `.fhv` (JPEG frames plus an Ogg Vorbis track):
+The game's own `www/movies/intro.webm` (VP9 + Opus) plays as it is: the host decodes it with FFmpeg (`host/src/video.c`), at
+the movie's 25 fps while the game keeps 60. Nothing to convert.
 
-```sh
-pip install av pillow
-python tools/transcode_video.py www/movies/intro.webm www/movies/intro.fhv
-```
-
-and put the result next to the original in `sdmc:/switch/fh-nx/www/movies/`. Without it the intro is skipped. The same file can be shipped inside a mod. The format is documented in the docstring of the script.
+Older setups may still have a converted `intro.fhv` (JPEG frames + Ogg Vorbis, from `tools/transcode_video.py`); it is only used
+when there is no `.webm`.
 
 ## Building
 
@@ -95,4 +93,4 @@ At stock clocks on a Switch Lite the teleport survey of 17 maps stays above 30 f
 
 - `tools/fh_manifest.py`: inventory, hash and verify a `www/` folder; can decrypt assets for inspection.
 - `tools/package_sd.sh <www>`: builds a copy-to-SD folder including the game, for testing on another console.
-- `tools/transcode_video.py`: WebM to `.fhv`.
+- `tools/transcode_video.py`: WebM to `.fhv` (not needed any more: the WebM plays directly).

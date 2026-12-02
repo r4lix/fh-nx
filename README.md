@@ -23,7 +23,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
   service at all, for a sys-clk / Horizon OC profile or anything else that manages them.
 - **Widescreen now uses the PC Widescreen Mod** (1280x720) installed as a mod: the System tab's Widescreen button switches it
   on and off, and says so when the mod is missing (setup: `docs/ADVANCED.md`). The port's own 1110x624 mode is gone.
-- Ambiance (gab) lines stay where the game puts them, as on PC, instead of jumping above an open dialog box.
+- **The intro video plays straight from the game's `intro.webm`** (FFmpeg on the Switch): no more conversion on a PC.
+- Ambiance (gab) lines no longer cover an open dialog box: they wait until it closes, then show at their usual place.
 
 ## What's new in 1.1.1
 
@@ -38,8 +39,7 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 2. Copy the game's `www` folder (the one holding `js`, `img`, `audio`, `data`...) to `sdmc:/switch/fh-nx/www`.
 3. Launch **Fear & Hunger** from the homebrew menu. For full speed, open the homebrew menu through a game (hold **R** while
    starting any game): the game then runs with V8's JIT. Opened from the album it still works, just slower.
-4. Optional: the New Game intro video needs a one-time conversion on a PC (`www/movies/intro.fhv`), and widescreen needs the PC
-   Widescreen Mod set up as a mod. Both are in `docs/ADVANCED.md`. Without them the intro is skipped and the game stays 4:3.
+4. Optional: widescreen needs the PC Widescreen Mod set up as a mod (`docs/ADVANCED.md`). Without it the game stays 4:3.
 
 Hold **-** for 2 seconds in game for the menu: mods, controls, system settings (CPU clock, widescreen, performance overlay) and
 a Debug tab for testing.
@@ -49,5 +49,5 @@ Saves are written to `sdmc:/switch/fh-nx/save`.
 
 ## Building
 
-Needs devkitPro. Run `tools/get_switch_v8.sh` once (fetches the switch-v8 libraries), then `make -f Makefile.v8` in `host/`. Notes on the V8 port:
+Needs devkitPro with FFmpeg for the intro movie (`dkp-pacman -S switch-ffmpeg`). Run `tools/get_switch_v8.sh` once (fetches the switch-v8 libraries), then `make -f Makefile.v8` in `host/`. Notes on the V8 port:
 `docs/engine-alternatives.md`.

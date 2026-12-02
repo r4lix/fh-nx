@@ -17,3 +17,4 @@
 void js_audio_init(JSContext *ctx, JSValueConst nx);
 void audio_render(int16_t *out, int frames);      /* mix `frames` stereo frames; thread-safe */
 void audio_shutdown(void);
+int audio_mix_add_pcm(float *pcm, int64_t frames, int rate);   /* decoded stereo float sound, owned by the mixer: its id */

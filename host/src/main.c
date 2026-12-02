@@ -13,6 +13,7 @@
 
 #include "audio_mix.h"
 #include "audio_out.h"
+#include "video.h"
 #include "cpu_boost.h"
 #include "js_alloc.h"
 #include "js_canvas.h"
@@ -316,6 +317,7 @@ static int run_session(void) {
     JS_SetPropertyStr(ctx, nx, "gl", js_gl_create(ctx, WIDTH, HEIGHT));
     js_canvas_init(ctx, nx);
     js_audio_init(ctx, nx);
+    js_video_init(ctx, nx);
     say("mods: %d found\n", mods_init(BASE "/www", BASE "/mods", BASE "/mods.ini"));
     mods_js_init(ctx, nx);
     {
@@ -423,6 +425,7 @@ static int run_session(void) {
 
     say("session end: audio\n");
     audio_out_stop();
+    video_shutdown();
     audio_shutdown();
     say("session end: JS runtime\n");
     JS_FreeValue(ctx, tick);

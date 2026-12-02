@@ -13,6 +13,6 @@ itself. `tools/device_run.ps1` uploads one, launches the game, waits, fetches th
 | sweep_troops.js | a short battle against every troop | 15 min |
 | long_session.js | 12 min walking on Back_alleys: frame times, GC pauses | 13 min |
 | restart_x20.js | 20 game restarts in a row (the mods menu's Apply path), then a map tour | 8 min |
-| video.js | the intro movie (needs www/movies/intro.fhv, tools/transcode_video.py) | 1 min |
+| video.js | the intro movie (www/movies/intro.webm, played by host/src/video.c) | 1 min |
 
 Results for the V8 build (OLED, 2026-11-04): docs/engine-alternatives.md.

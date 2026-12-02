@@ -30,7 +30,7 @@ THIRD_OBJ  := $(addsuffix .o,$(addprefix $(B)/tp_,$(notdir $(VORBIS_SRC) $(OGG_S
 $(foreach f,$(VORBIS_SRC) $(OGG_SRC),$(eval $(B)/tp_$(notdir $(f)).o: $(f).c ; @mkdir -p $(B) ; $(CC) $(CFLAGS) $(AUDIO_INC) -w -c $$< -o $$@))
 
 $(B)/js_canvas.o: CFLAGS += -O3 -ffast-math
-$(B)/%.o: src/%.c src/js_gl.h src/js_canvas.h src/nx_common.h src/audio_mix.h src/audio_out.h src/cpu_boost.h src/gl_consts.inc v8/quickjs.h
+$(B)/%.o: src/%.c src/js_gl.h src/js_canvas.h src/nx_common.h src/audio_mix.h src/audio_out.h src/cpu_boost.h src/video.h src/gl_consts.inc v8/quickjs.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) $(AUDIO_INC) -c $< -o $@
 
@@ -39,10 +39,11 @@ MODS_SRC := src/mods.cpp src/mods_menu.cpp ../src/vfs/Vfs.cpp ../src/vfs/ModMana
 MODS_OBJ := $(addprefix $(B)/mods_,$(addsuffix .o,$(notdir $(basename $(MODS_SRC)))))
 $(foreach f,$(MODS_SRC),$(eval $(B)/mods_$(notdir $(basename $(f))).o: $(f) src/mods.h src/mods_state.hpp src/mods_menu.h src/cpu_boost.h v8/quickjs.h ; @mkdir -p $(B) ; $(CXX) $(CXXFLAGS_HOST) -c $$< -o $$@))
 
-HOST_OBJ := $(addprefix $(B)/,main.o cpu_boost.o nx_common.o js_gl.o js_canvas.o audio_mix.o audio_out.o)
+HOST_OBJ := $(addprefix $(B)/,main.o cpu_boost.o nx_common.o js_gl.o js_canvas.o audio_mix.o audio_out.o video.o)
 $(B)/fh-nx.elf: $(HOST_OBJ) $(MODS_OBJ) $(THIRD_OBJ) $(B)/qjs_v8.o $(B)/fh-nx.nacp
 	$(CXX) $(HOST_OBJ) $(B)/qjs_v8.o $(THIRD_OBJ) $(MODS_OBJ) $(LDFLAGS) -Wl,-Map,$(B)/fh-nx.map \
 	    -Wl,--start-group -lv8_monolith -labsl -lchrome_zlib -lcompression_utils_portable -Wl,--end-group \
+	    -lavformat -lavcodec -lswscale -lswresample -lavutil -ldav1d -lbz2 -lz \
 	    -lEGL -lGLESv2 -lglapi -ldrm_nouveau -lnx -lm -o $@
 clean:
 	rm -rf $(B)

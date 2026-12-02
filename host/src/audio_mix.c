@@ -36,6 +36,7 @@ typedef struct {
     int channels, rate;
     int64_t frames;
     int used;
+    int is_pcm;                         /* data is decoded interleaved stereo float (audio_mix_add_pcm), not Ogg Vorbis */
 } Sound;
 
 #define MAX_SOUNDS 512
@@ -83,6 +84,7 @@ typedef struct {
     int buf_len;
     int64_t dec_next;                   /* frame index the decoder will produce next */
     uint32_t gen;
+    const float *pcm;                   /* PCM sound: interleaved stereo frames, no decoder */
 } Voice;
 
 static Voice g_voices[MAX_VOICES];
@@ -107,6 +109,16 @@ static void voice_fill(Voice *v, int keep) {
         v->buf_start = v->dec_next;
     }
     int got = 0;
+    if (v->pcm) {                                    /* decoded already: copy the window */
+        int64_t left = v->total - v->dec_next;
+        int n = CHUNK - base;
+        if (left < n) { n = left > 0 ? (int)left : 0; v->eof = 1; }
+        const float *p = v->pcm + v->dec_next * 2;
+        for (int i = 0; i < n; i++) { v->buf[0][base + i] = p[2 * i]; v->buf[1][base + i] = p[2 * i + 1]; }
+        v->dec_next += n;
+        v->buf_len = base + n;
+        return;
+    }
     while (base + got < CHUNK) {
         float **pcm;
         int bs;
@@ -125,7 +137,7 @@ static void voice_fill(Voice *v, int keep) {
 static void voice_seek(Voice *v, int64_t frame) {
     if (frame < 0) frame = 0;
     if (frame >= v->total) frame = v->total > 0 ? v->total - 1 : 0;
-    ov_pcm_seek(&v->vf, frame);
+    if (!v->pcm) ov_pcm_seek(&v->vf, frame);
     v->dec_next = frame;
     v->eof = 0;
     v->buf_len = 0;
@@ -204,6 +216,19 @@ void audio_shutdown(void) {
     for (int i = 0; i < MAX_VOICES; i++) if (g_voices[i].used) voice_free(&g_voices[i]);
     for (int i = 0; i < MAX_SOUNDS; i++) if (g_sounds[i].used) { free(g_sounds[i].data); memset(&g_sounds[i], 0, sizeof(Sound)); }
     AM_UNLOCK(&g_mutex);
+}
+
+/* A decoded sound (the video player's soundtrack): takes ownership of `pcm` (malloc'd interleaved stereo float, `frames`
+ * frames at `rate`). Returns its id for nx.audio.play / release, or 0 when the table is full (pcm freed). */
+int audio_mix_add_pcm(float *pcm, int64_t frames, int rate) {
+    if (!pcm || frames <= 0 || rate <= 0) { free(pcm); return 0; }
+    AM_LOCK(&g_mutex);
+    int id = 0;
+    for (int i = 1; i < MAX_SOUNDS; i++) if (!g_sounds[i].used) { id = i; break; }
+    if (id > 0) g_sounds[id] = (Sound){(uint8_t *)pcm, (size_t)frames * 2 * sizeof(float), 2, rate, frames, 1, 1};
+    AM_UNLOCK(&g_mutex);
+    if (!id) free(pcm);
+    return id;
 }
 
 /* ---- JS bindings --------------------------------------------------------------------------------- */
@@ -300,8 +325,9 @@ static JSValue au_play(JSContext *ctx, JSValueConst self, int argc, JSValueConst
         Voice *v = &g_voices[slot];
         memset(v, 0, sizeof *v);
         v->src = (MemSrc){s->data, s->size, 0};
-        if (ov_open_callbacks(&v->src, &v->vf, NULL, 0, k_mem_cb) == 0) {
-            v->vf_open = 1;
+        if (s->is_pcm || ov_open_callbacks(&v->src, &v->vf, NULL, 0, k_mem_cb) == 0) {
+            v->vf_open = !s->is_pcm;
+            v->pcm = s->is_pcm ? (const float *)s->data : NULL;
             v->used = 1;
             v->sound = id;
             v->channels = s->channels;

@@ -220,10 +220,19 @@
     };
     return el;
   };
-  // <video>. The host has no video decoder, so a movie is shipped as <name>.fhv beside <name>.webm (tools/transcode_video.py:
-  // JPEG frames + an Ogg Vorbis track in one file). The player draws the frames into a Bitmap on top of the stage and plays
-  // the sound through the Web Audio shim. A movie without an .fhv "plays" instantly (it loads, plays and ends on the next
-  // tick): MV's "Play Movie" parks the interpreter on the ended event, so skipping it would hang the game on black.
+  // <video>. The game's own <name>.webm plays through the host's FFmpeg decoder (host/src/video.c: VP9 frames on demand, the
+  // soundtrack decoded at open into a mixer sound). An older converted <name>.fhv (tools/transcode_video.py: JPEG frames + an
+  // Ogg Vorbis track) is still played when there is no .webm. The player draws the frames into a Bitmap on top of the stage.
+  // A movie with neither "plays" instantly (it loads, plays and ends on the next tick): MV's "Play Movie" parks the
+  // interpreter on the ended event, so skipping it would hang the game on black.
+  function openWebm(src) {
+    if (!nx.videoOpen) return null;
+    const path = resolvePath(String(src || "").split("?")[0].replace(/\.[^./]+$/, ".webm"));
+    const info = nx.videoOpen(path);
+    if (!info) return null;
+    return { webm: true, info, hdr: { w: info.width, h: info.height } };
+  }
+  function openMovie(src) { return openWebm(src) || openFhv(src); }
   function openFhv(src) {
     const rel = String(src || "").split("?")[0].replace(/\.[^./]+$/, ".fhv");
     const path = resolvePath(rel);
@@ -250,24 +259,42 @@
       if (!st.alive) return;
       st.alive = false;
       try { if (st.src) st.src.stop(); } catch (e) {}
+      if (m.webm) { nx.videoClose(); if (m.info.audio) nx.audio.release(m.info.audio); }
       stage.removeChild(spr); stage.removeChild(black);
       done();
     };
+    const show = (r) => { im._s = r.surface; im.width = im.naturalWidth = r.width; im.height = im.naturalHeight = r.height; bmp._context.drawImage(im, 0, 0); bmp._setDirty(); bmp.checkDirty(); };
     const step = () => {
       if (!st.alive) return;
-      if (st.t0) {
+      if (st.t0 && m.webm) {
+        const t = (nx.now() - st.t0) / 1000, s = nx.videoFrame(t);
+        if (s === null || (m.info.duration > 0 && t > m.info.duration + 2)) { finish(); return; }
+        if (s) show({ surface: s, width: hdr.w, height: hdr.h });
+      } else if (st.t0) {
         const idx = Math.floor((nx.now() - st.t0) / 1000 * hdr.fps);
         if (idx >= hdr.frames.length) { finish(); return; }
         if (idx !== st.last) {                                   // behind schedule: only the frame that is due is decoded
           st.last = idx;
           const [o, l] = hdr.frames[idx], buf = nx.readRange(path, o, l), r = buf && nx.decodeImage(buf);
-          if (r) { im._s = r.surface; im.width = im.naturalWidth = r.width; im.height = im.naturalHeight = r.height; bmp._context.drawImage(im, 0, 0); bmp._setDirty(); bmp.checkDirty(); }
+          if (r) show(r);
         }
       }
       g.requestAnimationFrame(step);
     };
     const start = () => { st.t0 = nx.now(); };
-    const aud = hdr.audio && hdr.audio[1] > 0 ? nx.readRange(path, hdr.audio[0], hdr.audio[1]) : null;
+    if (m.webm && m.info.audio) {                              // the soundtrack is a decoded mixer sound already
+      try {
+        const ctx = st.ctx = new g.AudioContext(), src = st.src = ctx.createBufferSource(), gain = ctx.createGain();
+        const len = Math.round(m.info.audioDuration * 48000);
+        src.buffer = { _id: m.info.audio, duration: m.info.audioDuration, length: len, sampleRate: 48000, numberOfChannels: 2, getChannelData: () => new Float32Array(0) };
+        gain.gain.value = g.AudioManager ? Math.max(0, Math.min(1, g.AudioManager.bgmVolume / 100)) : 0.9;
+        src.connect(gain); gain.connect(ctx.destination); src.start(0);
+      } catch (e) {}
+      start();
+      g.requestAnimationFrame(step);
+      return;
+    }
+    const aud = !m.webm && hdr.audio && hdr.audio[1] > 0 ? nx.readRange(path, hdr.audio[0], hdr.audio[1]) : null;
     if (aud) {
       try {
         const ctx = st.ctx = new g.AudioContext();
@@ -286,7 +313,7 @@
     const v = element("video");
     v.volume = 1; v.muted = false; v.videoWidth = 0; v.videoHeight = 0; v.currentTime = 0; v.duration = 0; v.paused = true; v.src = "";
     v.onloadeddata = v.onended = v.onerror = null;
-    v.load = () => { v._m = openFhv(v.src); g.setTimeout(() => { if (typeof v.onloadeddata === "function") v.onloadeddata({ target: v }); }, 0); };
+    v.load = () => { v._m = openMovie(v.src); g.setTimeout(() => { if (typeof v.onloadeddata === "function") v.onloadeddata({ target: v }); }, 0); };
     v.play = () => {
       v.paused = false;
       const end = () => { v.paused = true; if (typeof v.onended === "function") v.onended({ target: v }); };

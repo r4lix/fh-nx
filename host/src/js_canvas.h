@@ -12,3 +12,8 @@
  *   decodeImage(bytes)             -> {surface, width, height} | null   (PNG)
  * No libnx or GL dependency: it builds and runs on the host for testing. */
 void js_canvas_init(JSContext *ctx, JSValueConst nx);
+#include <stdint.h>
+void *js_canvas_surface_new(int w, int h);
+uint8_t *js_canvas_surface_pixels(void *s);
+void js_canvas_surface_unref(void *s);
+JSValue js_canvas_surface_wrap(JSContext *ctx, void *s);   /* one more JS handle on s */

@@ -1245,6 +1245,20 @@
     };
   }
 
+  // 14. YEP_GabWindow draws map "gab" lines at a fixed Y (560), inside the area of a message window at the bottom, so the
+  //     two were drawn over each other. While a message window that covers the gab bar is open, the gab line waits:
+  //     hidden, its fade and queue paused. When the box closes it carries on at its usual place.
+  if (g.Window_Gab) {
+    const WG = g.Window_Gab.prototype, upd = WG.update;
+    WG.update = function () {
+      const sc = g.SceneManager._scene, mw = sc && sc._messageWindow;
+      const covered = !this._battle && mw && mw.openness > 0 && mw.y < this.y + this.height && mw.y + mw.height > this.y;
+      if (covered) { if (this.visible) { this.visible = false; this.__held = true; } return; }
+      if (this.__held) { this.visible = true; this.__held = false; }
+      return upd.apply(this, arguments);
+    };
+  }
+
   // 5. Catch-up cap. When a logic update costs more than 1/60 s MV runs more updates per frame to catch up
   //    (up to 15), which makes the frame even slower: a death spiral that took one map to ~1 fps. At most 2
   //    updates per frame now; a machine that cannot keep up runs the game slower instead of freezing.
