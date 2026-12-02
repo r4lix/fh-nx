@@ -266,6 +266,12 @@
     const show = (r) => { im._s = r.surface; im.width = im.naturalWidth = r.width; im.height = im.naturalHeight = r.height; bmp._context.drawImage(im, 0, 0); bmp._setDirty(); bmp.checkDirty(); };
     const step = () => {
       if (!st.alive) return;
+      // Port addition (the PC game cannot skip it): A, B or + ends the movie, not in its first half second so a press held
+      // over from the screen before does not skip it. The press is cleared so the next screen does not see it too.
+      const I = g.Input;
+      if (st.t0 && I && nx.now() - st.t0 > 500 && (I.isTriggered("ok") || I.isTriggered("cancel") || I.isTriggered("menu"))) {
+        I.clear(); finish(); return;
+      }
       if (st.t0 && m.webm) {
         const t = (nx.now() - st.t0) / 1000, s = nx.videoFrame(t);
         if (s === null || (m.info.duration > 0 && t > m.info.duration + 2)) { finish(); return; }
