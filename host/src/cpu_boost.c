@@ -47,7 +47,10 @@ int cpu_boost_read_setting(const char *ini_path) {
 static int sm_has_service(const char *name) {
     SmServiceName n = smEncodeName(name);
     u8 has = 0;
-    Result rc = serviceDispatchInOut(smGetServiceSession(), 65100, n, has);
+    /* sm speaks tipc from 12.0.0 on, as libnx's own sm calls do: a CMIF request on that session makes sm close it, and every later
+     * service request then fails (clkrst 0xf601) or never returns (eglInitialize: grey screen, r4lix/fh-nx#5) */
+    Result rc = hosversionAtLeast(12, 0, 0) ? tipcDispatchInOut(smGetServiceSessionTipc(), 65100, n, has)
+                                            : serviceDispatchInOut(smGetServiceSession(), 65100, n, has);
     return R_SUCCEEDED(rc) && has;
 }
 

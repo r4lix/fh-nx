@@ -14,6 +14,12 @@ I am **not a developer**, so the code may contain bugs, security vulnerabilities
 Use it at your own risk. I cannot guarantee support, stability, compatibility, security, or regular updates.
 
 
+## What's new in 1.1.2
+
+- **Fixed the grey screen at startup** on consoles without a clock manager (#5). The clock-manager check of 1.1.1 asked sm in the
+  wrong protocol, which closed the game's connection to it: graphics never started. The boot log now also names each graphics
+  startup step.
+
 ## What's new in 1.1.1
 
 - **New V8 engine (JIT).** The main `fh-nx.nro` now runs the game on V8 15 with full JIT instead of QuickJS: about 1.5-2x faster script execution.
