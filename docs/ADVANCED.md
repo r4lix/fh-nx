@@ -41,7 +41,17 @@ Hold **−** for two seconds to open the mods menu (D-pad/stick or touch, A togg
 
 Everything else in the folder mirrors the game's `www` tree (`img/`, `audio/`, `data/`, `js/plugins/`) and shadows the original files. Later mods win. Images and audio can be plain `.png` / `.ogg`; they are wrapped into MV's encrypted format on the fly using the key in `System.json`. `plugins` are appended to the plugin list and loaded from `js/plugins/`; `plugin_params` override the parameters of plugins already in `plugins.js`.
 
-The widescreen pack I use (1280x720) is a mod made of replaced backgrounds plus plugins; it is not part of this repository.
+## Widescreen
+
+Widescreen is the PC **Fear & Hunger Widescreen Mod** (1280x720, the Switch's own resolution) installed as a mod. Its art is
+not part of this repository. To set it up:
+
+1. Copy the contents of the mod's `www` folder (`img/`, `js/plugins/`) to `sdmc:/switch/fh-nx/mods/widescreen-1280/`. Its
+   `js/plugins.js` is not needed.
+2. Add the two files from `extras/widescreen-mod/` of this repository: `mod.json` and `js/plugins/CenterCharacterSelect.js`
+   (centres the character select portraits, which the mod leaves at the left).
+3. In game, hold **−** > System > **Widescreen**, then Apply. The button is the same switch as the mod's checkbox in the Mods
+   tab; without the mod installed it says so and stays off.
 
 ## Intro video
 

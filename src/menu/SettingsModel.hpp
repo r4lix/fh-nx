@@ -20,9 +20,6 @@ public:
     void cycleCpu(int dir);                                // next/previous option, saves, calls onChange
     std::function<void(int mhz)> onCpuChange;
 
-    // 16:9 game area (1110x624 instead of 816x624). The resolution is set when the game boots: takes effect at the next start.
-    bool widescreen() const { return widescreen_; }
-    void toggleWidescreen();
 
     // Performance overlay over the game (fps, frame times, memory, map). Applied at once.
     bool overlay() const { return overlay_; }
@@ -31,6 +28,5 @@ public:
 private:
     std::string ini_;
     int cpuMhz_ = kDefaultCpuMhz;
-    bool widescreen_ = false;
     bool overlay_ = false;
 };

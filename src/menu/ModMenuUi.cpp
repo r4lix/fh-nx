@@ -220,13 +220,36 @@ void ModMenuUi::tabSystem() {
                        "Off leaves the clocks entirely to the console or your clock manager.");
     ImGui::PopStyleColor();
     ImGui::Spacing();
-    if (ImGui::Button(settings_->widescreen() ? "Widescreen:  16:9###wide" : "Widescreen:  off (original 4:3)###wide",
-                      ImVec2(ImGui::GetContentRegionAvail().x, 0)))
-        settings_->toggleWidescreen();
-    ImGui::PushStyleColor(ImGuiCol_Text, kDim);
-    ImGui::TextWrapped("Shows more of the map left and right, without black bars. Takes effect the next time the game starts. "
-                       "Pictures and title screens stay centred at their original size.");
-    ImGui::PopStyleColor();
+    // Widescreen is the PC Widescreen Mod (1280x720 art + its "fullscreen" plugin) installed as a mod: this button switches
+    // that mod on and off like its checkbox in the Mods tab (staged, Apply restarts the game with it).
+    int wide = -1;
+    for (size_t i = 0; i < model_.rows().size() && wide < 0; i++)
+        if (const Mod* m = model_.mod(i))
+            for (const auto& p : m->plugins)
+                if (p.name == "fullscreen") { wide = (int)i; break; }
+    if (wide < 0) {
+        ImGui::BeginDisabled();
+        ImGui::Button("Widescreen:  not available###wide", ImVec2(ImGui::GetContentRegionAvail().x, 0));
+        ImGui::EndDisabled();
+        ImGui::TextColored(kWarn, "The Fear & Hunger Widescreen Mod is not installed.");
+        ImGui::PushStyleColor(ImGuiCol_Text, kDim);
+        ImGui::TextWrapped("Widescreen needs the PC Widescreen Mod (1280x720) set up as a mod in sdmc:/switch/fh-nx/mods/ "
+                           "(see the README). Without it the game runs in its original 4:3.");
+        ImGui::PopStyleColor();
+    } else {
+        bool on = model_.rows()[wide].enabled, running = model_.mod(wide)->enabled && model_.masterActive();
+        if (ImGui::Button(on ? "Widescreen:  16:9 (Widescreen Mod)###wide" : "Widescreen:  off (original 4:3)###wide",
+                          ImVec2(ImGui::GetContentRegionAvail().x, 0)))
+            model_.toggle(wide);
+        on = model_.rows()[wide].enabled;
+        if (on != running || (on && !model_.masterActive()))
+            ImGui::TextColored(kWarn, model_.masterActive() ? "Only takes effect after the game is restarted: press Apply."
+                                                            : "Mods are switched off: tick Mods active, then Apply.");
+        ImGui::PushStyleColor(ImGuiCol_Text, kDim);
+        ImGui::TextWrapped("Uses the Widescreen Mod: a 1280x720 game area with its widened pictures and backgrounds. "
+                           "Same switch as its checkbox in the Mods tab.");
+        ImGui::PopStyleColor();
+    }
     ImGui::Spacing();
     bool ov = settings_->overlay();
     if (ImGui::Checkbox("Performance overlay", &ov)) settings_->toggleOverlay();

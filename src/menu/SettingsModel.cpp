@@ -13,7 +13,6 @@ const std::vector<SettingsModel::CpuOption>& SettingsModel::cpuOptions() {
 
 void SettingsModel::load() {
     cpuMhz_ = kDefaultCpuMhz;
-    widescreen_ = false;
     overlay_ = false;
     bool v2 = false;
     std::ifstream f(ini_);
@@ -21,7 +20,6 @@ void SettingsModel::load() {
     while (std::getline(f, line)) {
         if (line.rfind("cpu_mhz=", 0) == 0) cpuMhz_ = std::max(kOffCpu, std::atoi(line.c_str() + 8));
         else if (line.rfind("cpu_v2=", 0) == 0) v2 = true;
-        else if (line.rfind("widescreen=", 0) == 0) widescreen_ = std::atoi(line.c_str() + 11) != 0;
         else if (line.rfind("overlay=", 0) == 0) overlay_ = std::atoi(line.c_str() + 8) != 0;
     }
     if (!v2 && cpuMhz_ == 1700) cpuMhz_ = kAutoCpu;    // 1700 was the default before Auto existed
@@ -37,8 +35,6 @@ bool SettingsModel::save() const {
              "# else MHz (the clock service picks the nearest rate)\n";
         f << "cpu_mhz=" << cpuMhz_ << "\n";
         f << "cpu_v2=1\n";
-        f << "# 1: 16:9 game area (1110x624), read when the game starts\n";
-        f << "widescreen=" << (widescreen_ ? 1 : 0) << "\n";
         f << "# 1: performance overlay (fps, frame times, memory, map)\n";
         f << "overlay=" << (overlay_ ? 1 : 0) << "\n";
         if (!f) return false;
@@ -57,10 +53,6 @@ void SettingsModel::cycleCpu(int dir) {
     if (onCpuChange) onCpuChange(cpuMhz_);
 }
 
-void SettingsModel::toggleWidescreen() {
-    widescreen_ = !widescreen_;
-    save();
-}
 
 void SettingsModel::toggleOverlay() {
     overlay_ = !overlay_;
