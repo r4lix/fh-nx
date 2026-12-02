@@ -5,5 +5,6 @@
   "author": "Fear & Hunger Widescreen Mod (Nexus)",
   "description": "The PC widescreen mod: 1280x720 game area with widened pictures, backgrounds, battle backs and title. Replaces the port's own Widescreen setting while enabled.",
   "plugins": [ { "name": "fullscreen" }, { "name": "ShiftEnemies" }, { "name": "CenterCharacterSelect" } ],
-  "plugin_params": [ { "plugin": "TerraxLighting", "params": { "Screensize X": "1280", "Screensize Y": "720" } } ]
+  "plugin_params": [ { "plugin": "TerraxLighting", "params": { "Screensize X": "1280", "Screensize Y": "720" } },
+                    { "plugin": "YEP_GabWindow", "params": { "Map Y Location": "656" } } ]
 }

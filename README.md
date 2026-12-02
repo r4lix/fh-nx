@@ -27,6 +27,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 - **The intro video can be skipped** with A, B or + (the PC game cannot skip it).
 - Dialog boxes, choices and ambiance (gab) lines behave as on PC again: the port no longer moves centred boxes away from the
   player, moves choices, or hides gab lines while a dialog box is open.
+- Widescreen: ambiance (gab) lines sit in the bottom strip of the 720-pixel screen, as they do on the original 624-pixel one,
+  instead of over the first line of an open dialog box.
 
 ## What's new in 1.1.1
 
