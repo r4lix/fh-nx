@@ -24,7 +24,9 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 - **Widescreen now uses the PC Widescreen Mod** (1280x720) installed as a mod: the System tab's Widescreen button switches it
   on and off, and says so when the mod is missing (setup: `docs/ADVANCED.md`). The port's own 1110x624 mode is gone.
 - **The intro video plays straight from the game's `intro.webm`** (FFmpeg on the Switch): no more conversion on a PC.
-- Ambiance (gab) lines no longer cover an open dialog box: they wait until it closes, then show at their usual place.
+- **The intro video can be skipped** with A, B or + (the PC game cannot skip it).
+- Dialog boxes, choices and ambiance (gab) lines behave as on PC again: the port no longer moves centred boxes away from the
+  player, moves choices, or hides gab lines while a dialog box is open.
 
 ## What's new in 1.1.1
 

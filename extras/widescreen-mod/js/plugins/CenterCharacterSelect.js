@@ -27,18 +27,6 @@
   Game_Picture.prototype.show = function (name, origin, x, y, scaleX, scaleY, opacity, blendMode) {
     show.call(this, name, origin, x + shift(name), y, scaleX, scaleY, opacity, blendMode);
   };
-  // Choices (Yes / No, game mode...): MV and YEP_MessageCore put them against the message box (right below a box at the
-  // top, right above one at the bottom), off to one side of the tall 1280x720 screen. They go to the middle of the screen,
-  // still clear of the message box.
-  var place = Window_ChoiceList.prototype.updatePlacement;
-  Window_ChoiceList.prototype.updatePlacement = function () {
-    place.call(this);
-    var mw = this._messageWindow;
-    if (!mw) return;
-    var mid = Math.floor((Graphics.boxHeight - this.height) / 2), pos = $gameMessage.positionType();
-    if (pos === 0) this.y = Math.max(mw.height, mid);
-    else if (pos === 2) this.y = Math.min(Graphics.boxHeight - mw.height - this.height, mid);
-  };
   var move = Game_Picture.prototype.move;
   Game_Picture.prototype.move = function (origin, x, y, scaleX, scaleY, opacity, blendMode, duration) {
     move.call(this, origin, x + shift(this._name), y, scaleX, scaleY, opacity, blendMode, duration);

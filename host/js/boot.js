@@ -1230,35 +1230,6 @@
     };
   }
 
-  // 15. A "middle" message on the map is centred on the screen, which is where the camera keeps the player: the box
-  //     hides them. When it would cover the player, park it at the top or bottom, whichever is farther from them.
-  if (g.Window_Message && g.Game_Player) {
-    const WM = g.Window_Message.prototype, place = WM.updatePlacement;
-    WM.updatePlacement = function () {
-      place.apply(this, arguments);
-      const sc = g.SceneManager._scene;
-      if (this._positionType !== 1 || !sc || !g.Scene_Map || !(sc instanceof g.Scene_Map) || !g.$gamePlayer) return;
-      const feet = g.$gamePlayer.screenY(), head = feet - 48;
-      if (feet < this.y || head > this.y + this.height) return;
-      this.y = feet > g.Graphics.boxHeight / 2 ? 0 : g.Graphics.boxHeight - this.height;
-      this._goldWindow.y = this.y > 0 ? 0 : g.Graphics.boxHeight - this._goldWindow.height;
-    };
-  }
-
-  // 14. YEP_GabWindow draws map "gab" lines at a fixed Y (560), inside the area of a message window at the bottom, so the
-  //     two were drawn over each other. While a message window that covers the gab bar is open, the gab line waits:
-  //     hidden, its fade and queue paused. When the box closes it carries on at its usual place.
-  if (g.Window_Gab) {
-    const WG = g.Window_Gab.prototype, upd = WG.update;
-    WG.update = function () {
-      const sc = g.SceneManager._scene, mw = sc && sc._messageWindow;
-      const covered = !this._battle && mw && mw.openness > 0 && mw.y < this.y + this.height && mw.y + mw.height > this.y;
-      if (covered) { if (this.visible) { this.visible = false; this.__held = true; } return; }
-      if (this.__held) { this.visible = true; this.__held = false; }
-      return upd.apply(this, arguments);
-    };
-  }
-
   // 5. Catch-up cap. When a logic update costs more than 1/60 s MV runs more updates per frame to catch up
   //    (up to 15), which makes the frame even slower: a death spiral that took one map to ~1 fps. At most 2
   //    updates per frame now; a machine that cannot keep up runs the game slower instead of freezing.
