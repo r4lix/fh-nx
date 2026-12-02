@@ -24,6 +24,7 @@ static double s_win_ms, s_win_n, s_win_over, s_calm_ms, s_calm_n, s_calm_over;
 static u64 s_win_t0, s_calm_t0, s_last_change;
 static int s_in_focus = 1;
 static int s_applied;          /* an override / rate is currently set by us */
+static int s_off;              /* Off (the menu's choice): no clkrst / manager session at all, the clock is never touched */
 static Mutex s_lock;
 static AppletHookCookie s_hook;
 
@@ -38,6 +39,7 @@ int cpu_boost_read_setting(const char *ini_path) {
     }
     fclose(f);
     if (!v2 && mhz == 1700) mhz = CPU_BOOST_AUTO;     /* 1700 was the default before Auto existed (SettingsModel.cpp agrees) */
+    if (mhz == CPU_BOOST_OFF) return CPU_BOOST_OFF;
     return mhz < 0 ? CPU_BOOST_AUTO : mhz;
 }
 
@@ -92,10 +94,25 @@ static void on_applet(AppletHookType hook, void *param) {
     mutexUnlock(&s_lock);
 }
 
+static void open_and_apply(int mhz);
+
 void cpu_boost_init(int mhz) {
     mutexInit(&s_lock);
-    s_auto = mhz == CPU_BOOST_AUTO;
+    appletHook(&s_hook, on_applet, NULL);    /* once, here: hooking from the menu's thread would race the main loop walking the hooks */
+    mutexLock(&s_lock);
+    open_and_apply(mhz);
+    mutexUnlock(&s_lock);
+}
+
+/* Off -> on from the menu opens what init would have; on -> Off gives the console's clock back and closes everything. */
+static void close_all(void);
+
+static void open_and_apply(int mhz) {
+    s_off = mhz == CPU_BOOST_OFF;
+    if (s_off) { fh_log("cpu: clock management off, clock left alone\n"); return; }
+    s_auto = mhz == CPU_BOOST_AUTO;           /* s_in_focus: kept up to date by the hook, also while Off */
     s_level = 0;
+    s_win_t0 = s_calm_t0 = 0;
     s_target_mhz = s_auto ? 0 : mhz;
     Service s;
     static const char *const k_mgrs[] = { "hoc:clk", "sys:clk", "sysclk:ipc" };   /* Horizon OC, sys-clk 2.x, older sys-clk builds: same command 8 */
@@ -114,14 +131,27 @@ void cpu_boost_init(int mhz) {
     }
     if (s_auto) fh_log("cpu: %s, auto clock\n", s_mgr ? s_mgr : "clkrst (no clock manager running)");
     else fh_log("cpu: %s, setting %d MHz\n", s_mgr ? s_mgr : "clkrst (no clock manager running)", mhz);
-    appletHook(&s_hook, on_applet, NULL);
-    mutexLock(&s_lock);
     apply_locked();
-    mutexUnlock(&s_lock);
+}
+
+static void close_all(void) {
+    int f = s_in_focus;
+    s_in_focus = 0;
+    apply_locked();                          /* override removed / original rate back */
+    s_in_focus = f;
+    if (s_open) { clkrstCloseSession(&s_sess); clkrstExit(); s_open = 0; }
+    s_mgr = NULL;
+    s_applied = 0;
 }
 
 void cpu_boost_set(int mhz) {
     mutexLock(&s_lock);
+    if (mhz == CPU_BOOST_OFF || s_off) {     /* to or from Off: close everything / open it as at startup */
+        if (mhz != CPU_BOOST_OFF) open_and_apply(mhz);
+        else if (!s_off) { close_all(); s_auto = 0; s_target_mhz = 0; s_off = 1; fh_log("cpu: clock management off\n"); }
+        mutexUnlock(&s_lock);
+        return;
+    }
     s_auto = mhz == CPU_BOOST_AUTO;
     if (s_auto) { s_level = 0; s_win_t0 = s_calm_t0 = 0; }
     s_target_mhz = s_auto ? 0 : (mhz < 0 ? 0 : mhz);
@@ -131,13 +161,9 @@ void cpu_boost_set(int mhz) {
 }
 
 void cpu_boost_exit(void) {
-    if (!s_mgr && !s_open) return;
     appletUnhook(&s_hook);
     mutexLock(&s_lock);
-    s_in_focus = 0;
-    apply_locked();                          /* override removed / original rate back */
-    if (s_open) { clkrstCloseSession(&s_sess); clkrstExit(); s_open = 0; }
-    s_mgr = NULL;
+    close_all();
     mutexUnlock(&s_lock);
 }
 
@@ -193,3 +219,4 @@ int cpu_boost_current_mhz(void) {
     return on ? s_target_mhz : STOCK_MHZ;
 }
 int cpu_boost_is_auto(void) { return s_auto; }
+int cpu_boost_is_off(void) { return s_off; }

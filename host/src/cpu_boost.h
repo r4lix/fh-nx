@@ -7,6 +7,7 @@
 extern "C" {
 #endif
 
+#define CPU_BOOST_OFF (-2)             /* never touch the clock: no clkrst / clock manager session at all (the menu's "Off") */
 #define CPU_BOOST_AUTO (-1)            /* step the clock up only while the game needs it (cpu_boost_frame) */
 #define CPU_BOOST_DEFAULT_MHZ CPU_BOOST_AUTO
 
@@ -18,6 +19,7 @@ void cpu_boost_exit(void);
 void cpu_boost_frame(double work_ms);
 /* What runs now: MHz (the console's own clock reads as 1020) and whether Auto picks it. */
 int cpu_boost_current_mhz(void);
+int cpu_boost_is_off(void);                            /* Off: the clock is the console's / the clock manager's business */
 int cpu_boost_is_auto(void);                           /* puts the original clock back */
 
 #ifdef __cplusplus

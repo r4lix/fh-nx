@@ -252,10 +252,13 @@ static void overlay_update(Overlay *o, JSContext *ctx, JSValueConst g, JSRuntime
 #else
     const char *eng = "QuickJS";
 #endif
+    char cpu[32];
+    if (cpu_boost_is_off()) snprintf(cpu, sizeof cpu, "cpu clock off");
+    else snprintf(cpu, sizeof cpu, "cpu %d MHz%s", cpu_boost_current_mhz(), cpu_boost_is_auto() ? " (auto)" : "");
     snprintf(o->text, sizeof o->text,
-             "%.0f fps   worst frame %.1f ms\ngame %.1f ms   screen wait %.1f ms\n%s   heap %.0f MB   cpu %d MHz%s%s%s",
+             "%.0f fps   worst frame %.1f ms\ngame %.1f ms   screen wait %.1f ms\n%s   heap %.0f MB   %s%s%s",
              o->t0 ? o->frames / secs : 0.0, (double)o->worst * ms, (double)o->js * ms / n, (double)o->swap * ms / n, eng,
-             u.malloc_size / 1048576.0, cpu_boost_current_mhz(), cpu_boost_is_auto() ? " (auto)" : "", line ? "\n" : "",
+             u.malloc_size / 1048576.0, cpu, line ? "\n" : "",
              line ? line : "");
     if (line) JS_FreeCString(ctx, line);
     JS_FreeValue(ctx, r);

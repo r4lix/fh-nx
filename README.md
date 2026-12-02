@@ -19,6 +19,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 - **Fixed the grey screen at startup** on consoles without a clock manager (#5). The clock-manager check of 1.1.1 asked sm in the
   wrong protocol, which closed the game's connection to it: graphics never started. The boot log now also names each graphics
   startup step.
+- **CPU clock: Off.** A new choice in the menu (hold **-**, System tab): the game never touches the clocks and opens no clock
+  service at all, for a sys-clk / Horizon OC profile or anything else that manages them.
 
 ## What's new in 1.1.1
 

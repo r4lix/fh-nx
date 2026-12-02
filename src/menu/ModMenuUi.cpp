@@ -216,7 +216,8 @@ void ModMenuUi::tabSystem() {
     ImGui::PushStyleColor(ImGuiCol_Text, kDim);
     ImGui::TextWrapped("Press A to change. Applied at once and kept for the next start. Auto raises the clock only while the game needs it; "
                        "a fixed clock gives the same speed all the time. The console's own clock comes back in the HOME menu "
-                       "and when the game exits. A clock manager (Horizon OC / sys-clk profile for this title) overrides this setting.");
+                       "and when the game exits. A clock manager (Horizon OC / sys-clk profile for this title) overrides this setting. "
+                       "Off leaves the clocks entirely to the console or your clock manager.");
     ImGui::PopStyleColor();
     ImGui::Spacing();
     if (ImGui::Button(settings_->widescreen() ? "Widescreen:  16:9###wide" : "Widescreen:  off (original 4:3)###wide",
@@ -308,7 +309,8 @@ void ModMenuUi::infoPane(ImVec2 pos, ImVec2 size) {
         ImGui::TextColored(kDim, "default: Auto");
         ImGui::TextWrapped("Auto runs at the console's own clock and steps up (1224, 1428, 1581, 1785 MHz) only while a busy map or "
                            "battle needs it, then back down. A fixed clock is used the whole time. Higher clocks drain the battery "
-                           "faster; all of these are clocks the console itself offers.");
+                           "faster; all of these are clocks the console itself offers. Off: the game never touches the clocks (no "
+                           "clock service at all), for a sys-clk / Horizon OC profile or anything else that manages them.");
         ImGui::End();
         return;
     }
