@@ -1,6 +1,7 @@
 // Headless test of ModMenuUi: runs the real ImGui layout with no renderer, checks it
 // produces geometry, and clicks Apply/Reset through ImGui's input queue.
 #include "../src/menu/ModMenuUi.hpp"
+#include "../src/menu/SettingsModel.hpp"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -47,6 +48,9 @@ int main() {
     put(mods / "art/img/pictures/a.png", "x");
     put(mods / "map/mod.json", R"({"name":"Map","affects_saves":true,"plugins":["P"]})");
     put(mods / "map/data/Map074.json", "x");
+    put(mods / "wide/mod.json", R"({"name":"Wide","plugins":["fullscreen"]})");
+    put(mods / "fr/mod.json", R"({"name":"FR","language":"fr"})");
+    put(mods / "frws/mod.json", R"({"name":"FR 16:9","language":"fr","widescreen_only":true})");
 
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -58,7 +62,8 @@ int main() {
     ModManager mm;
     mm.scan(mods.string());
     ModMenuModel model(mm, ini.string());
-    ModMenuUi ui(model);
+    SettingsModel settings((root / "cfg/settings.ini").string());
+    ModMenuUi ui(model, nullptr, &settings);
 
     // Two frames so widgets settle; the first frame has no remembered sizes.
     CHECK(frame(ui) > 0);

@@ -133,6 +133,47 @@ int main() {
         CHECK(e.isDefault());                                         // one button twice: the file is ignored
     }
 
+    // Language: translations follow it, the 16:9 pictures of a translation only with widescreen on.
+    {
+        fs::path lm = root / "lmods", lini = root / "cfg/lang.ini";
+        put(lm / "ws/mod.json", R"({"name":"Widescreen","plugins":["fullscreen"]})");
+        put(lm / "fr/mod.json", R"({"name":"FR","language":"fr"})");
+        put(lm / "frws/mod.json", R"({"name":"FR 16:9","language":"fr","widescreen_only":true})");
+        put(lm / "de/mod.json", R"({"name":"DE","language":"de"})");
+        { std::ofstream f(lini, std::ios::trunc); f << "[general]\nactive=1\n\n[mods]\nws=1\nfr=0\nfrws=0\nde=1\n"; }
+        auto on = [](ModManager& m, const char* id) { return m.find(id) && m.find(id)->enabled; };
+
+        ModManager a;                                                  // auto, French console: French on, German off
+        a.scan(lm.string()); a.loadConfig(lini.string()); a.setSystemLanguage("fr"); a.applyLanguage();
+        CHECK(a.language() == "auto" && on(a, "fr") && on(a, "frws") && !on(a, "de") && on(a, "ws"));
+
+        ModManager b;                                                  // auto, English console: no translation
+        b.scan(lm.string()); b.loadConfig(lini.string()); b.setSystemLanguage("en"); b.applyLanguage();
+        CHECK(!on(b, "fr") && !on(b, "frws") && !on(b, "de"));
+
+        ModMenuModel menu2(a, lini.string());                          // menu: English, then French without widescreen
+        CHECK(menu2.languages().size() == 4 && !menu2.dirty());
+        menu2.setLanguage("en");
+        CHECK(menu2.dirty());
+        size_t ws = 0, fr = 0, frws = 0;
+        for (size_t i = 0; i < menu2.rows().size(); i++) {
+            if (menu2.rows()[i].id == "ws") ws = i;
+            if (menu2.rows()[i].id == "fr") fr = i;
+            if (menu2.rows()[i].id == "frws") frws = i;
+        }
+        CHECK(!menu2.rows()[fr].enabled && !menu2.rows()[frws].enabled);
+        menu2.setLanguage("fr");
+        menu2.toggle(ws);                                              // widescreen off: the 16:9 pictures go too
+        CHECK(menu2.rows()[fr].enabled && !menu2.rows()[frws].enabled);
+        menu2.reset();
+        CHECK(!menu2.dirty() && menu2.language() == "auto");
+        menu2.setLanguage("en");
+        CHECK(menu2.apply());
+        ModManager c;                                                  // saved: language=en survives a restart
+        c.scan(lm.string()); c.loadConfig(lini.string()); c.setSystemLanguage("fr"); c.applyLanguage();
+        CHECK(c.language() == "en" && !on(c, "fr") && on(c, "ws"));
+    }
+
     fs::remove_all(root);
     std::printf(failures ? "%d FAILED\n" : "menu tests passed\n", failures);
     return failures ? 1 : 0;

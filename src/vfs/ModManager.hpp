@@ -25,6 +25,8 @@ struct Mod {
     std::string url;           // where the mod comes from (credit / support link)
     bool tested = false;       // ran on real hardware; the menu marks the rest as untested
     bool affectsSaves = false; // menu warns before toggling: it changes data existing saves rely on
+    std::string language;      // a translation ("fr"...): switched by the Language setting, not by hand
+    bool widescreenOnly = false; // only used together with a widescreen mod (e.g. a translation's 16:9 pictures)
     std::vector<PluginEntry> plugins;
     std::vector<ParamOverride> paramOverrides;
     std::vector<std::string> files;   // files the mod overrides, relative to its root
@@ -60,6 +62,18 @@ public:
     bool active() const { return active_; }
     void setActive(bool on) { active_ = on; }
 
+    // Language (mods.ini [general] language=): "auto" follows the console's language (setSystemLanguage), "en" is the game
+    // as shipped, anything else turns on the mods whose mod.json has that "language" (widescreen_only ones only together
+    // with an enabled widescreen mod) and turns the other translations off.
+    const std::string& language() const { return language_; }
+    void setLanguage(const std::string& l) { language_ = l.empty() ? "auto" : l; }
+    void setSystemLanguage(const std::string& l) { systemLanguage_ = l; }
+    const std::string& systemLanguage() const { return systemLanguage_; }
+    std::string effectiveLanguage() const { return language_ == "auto" ? systemLanguage_ : language_; }
+    void applyLanguage();
+    static bool isWidescreen(const Mod& m);                        // the PC Widescreen Mod: adds the "fullscreen" plugin
+    static bool languageWants(const Mod& m, const std::string& lang, bool widescreenOn);
+
     // Set order and enabled flags in one go. `order` lists mod ids, first = lowest priority;
     // ids not in `order` keep their relative order after it, unknown ids are ignored.
     void apply(const std::vector<std::pair<std::string, bool>>& order);
@@ -73,4 +87,5 @@ private:
     std::vector<Mod> mods_;
     std::vector<std::string> errors_;
     bool active_ = true;
+    std::string language_ = "auto", systemLanguage_ = "en";
 };

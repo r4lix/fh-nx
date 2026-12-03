@@ -28,7 +28,7 @@ std::string key(const std::string& rel) {
 } // namespace
 
 ModMenuModel::ModMenuModel(ModManager& mm, std::string iniPath)
-    : mm_(mm), ini_(std::move(iniPath)), active_(mm.active()) {
+    : mm_(mm), ini_(std::move(iniPath)), active_(mm.active()), lang_(mm.language()) {
     load();
 }
 
@@ -36,9 +36,28 @@ void ModMenuModel::load() {
     rows_.clear();
     for (const Mod& m : mm_.mods()) rows_.push_back({m.id, m.enabled});
     active_ = mm_.active();
+    lang_ = mm_.language();
 }
 
 void ModMenuModel::reset() { load(); }
+
+std::vector<std::string> ModMenuModel::languages() const {
+    std::vector<std::string> out = {"auto", "en"};
+    for (const Mod& m : mm_.mods())
+        if (!m.language.empty() && std::find(out.begin(), out.end(), m.language) == out.end()) out.push_back(m.language);
+    return out;
+}
+
+void ModMenuModel::refreshLanguageRows() {
+    bool ws = false;
+    for (const Row& r : rows_)
+        for (const Mod& m : mm_.mods())
+            if (m.id == r.id && r.enabled && ModManager::isWidescreen(m)) ws = true;
+    std::string lang = effectiveLanguage();
+    for (Row& r : rows_)
+        for (const Mod& m : mm_.mods())
+            if (m.id == r.id && !m.language.empty()) r.enabled = ModManager::languageWants(m, lang, ws);
+}
 
 bool ModMenuModel::moveUp(size_t row) {
     if (row == 0 || row >= rows_.size()) return false;
@@ -53,7 +72,7 @@ bool ModMenuModel::moveDown(size_t row) {
 }
 
 bool ModMenuModel::dirty() const {
-    if (active_ != mm_.active()) return true;
+    if (active_ != mm_.active() || lang_ != mm_.language()) return true;
     const auto& cur = mm_.mods();
     if (cur.size() != rows_.size()) return true;
     for (size_t i = 0; i < rows_.size(); i++)
@@ -118,6 +137,7 @@ bool ModMenuModel::apply() {
     for (const Row& r : rows_) order.emplace_back(r.id, r.enabled);
     mm_.apply(order);
     mm_.setActive(active_);
+    mm_.setLanguage(lang_);
     return mm_.saveConfig(ini_);
 }
 

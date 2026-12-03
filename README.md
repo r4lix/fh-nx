@@ -16,7 +16,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 ## Mods
 
 PC mods for Fear & Hunger work through the port's mod support: put each one in its own folder in `sdmc:/switch/fh-nx/mods/`,
-then switch it on in the menu (hold **-**, Mods tab, Apply).
+then switch it on in the menu (hold **-**, Mods tab, Apply). Translations follow the menu's **Language** setting (System tab),
+which by default matches the console's language.
 
 [`docs/MODS.md`](docs/MODS.md) lists the mods tested on a Switch, where to get them and any extra file they need from this repository.
 

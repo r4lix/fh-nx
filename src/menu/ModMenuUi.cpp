@@ -15,6 +15,21 @@ const ImVec4 kWarn(1.0f, 0.78f, 0.25f, 1.0f);
 const ImVec4 kDim(0.62f, 0.66f, 0.72f, 1.0f);
 const ImVec4 kGood(0.45f, 0.85f, 0.5f, 1.0f);
 
+std::string languageName(const std::string& code) {
+    if (code == "en") return "English";
+    if (code == "fr") return "Fran\xc3\xa7" "ais";
+    if (code == "de") return "Deutsch";
+    if (code == "es") return "Espa\xc3\xb1" "ol";
+    if (code == "it") return "Italiano";
+    if (code == "pt") return "Portugu\xc3\xaa" "s";
+    if (code == "ja") return "Japanese";
+    if (code == "zh") return "Chinese";
+    if (code == "ko") return "Korean";
+    std::string u = code;
+    for (char& c : u) if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+    return u;
+}
+
 } // namespace
 
 bool ModMenuUi::draw(const Header& header, ImVec2 display) {
@@ -172,8 +187,10 @@ void ModMenuUi::tabMods() {
         const Mod* m = model_.mod(i);
         ImGui::PushID((int)i);
         if (k == 0) takeFocus();
-        bool on = rows[i].enabled;
+        bool on = rows[i].enabled, byLanguage = m && !m->language.empty();
+        ImGui::BeginDisabled(byLanguage);   // a translation follows Language (System tab)
         if (ImGui::Checkbox("##on", &on)) model_.toggle(i);
+        ImGui::EndDisabled();
         if (focusFirst_ && k == 0) ImGui::SetItemDefaultFocus();
         ImGui::SameLine();
         std::string label = m ? m->name : rows[i].id;
@@ -273,6 +290,32 @@ void ModMenuUi::tabSystem() {
         ImGui::PushStyleColor(ImGuiCol_Text, kDim);
         ImGui::TextWrapped("Uses the Widescreen Mod: a 1280x720 game area with its widened pictures and backgrounds. "
                            "Same switch as its checkbox in the Mods tab.");
+        ImGui::PopStyleColor();
+    }
+    ImGui::Spacing();
+    // Language: the game as shipped (English) or a translation installed as a mod. Auto follows the console's language.
+    {
+        std::vector<std::string> langs = model_.languages();
+        std::string cur = model_.language(), eff = model_.effectiveLanguage();
+        std::string label = "Language:  " + (cur == "auto" ? "Auto (console: " + languageName(eff) + ")" : languageName(cur)) + "###lang";
+        bool any = langs.size() > 2;
+        ImGui::BeginDisabled(!any);
+        if (ImGui::Button(label.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 0))) {
+            size_t k = 0;
+            for (size_t i = 0; i < langs.size(); i++) if (langs[i] == cur) k = i;
+            model_.setLanguage(langs[(k + 1) % langs.size()]);
+        }
+        ImGui::EndDisabled();
+        bool running = false, staged = false;   // is a translation loaded now / after Apply
+        for (size_t i = 0; i < model_.rows().size(); i++)
+            if (const Mod* m = model_.mod(i))
+                if (!m->language.empty()) { running |= m->enabled && model_.masterActive(); staged |= model_.rows()[i].enabled; }
+        if (model_.language() != model_.committedLanguage() || running != staged)
+            ImGui::TextColored(kWarn, "Only takes effect after the game is restarted: press Apply.");
+        ImGui::PushStyleColor(ImGuiCol_Text, kDim);
+        ImGui::TextWrapped(any ? "Translations are mods (see docs/MODS.md). Auto picks the console's language when a translation "
+                                 "for it is installed, else English. A new game is best after changing it."
+                               : "No translation installed: the game is in English. Translations are mods (see docs/MODS.md).");
         ImGui::PopStyleColor();
     }
     ImGui::Spacing();
@@ -389,6 +432,9 @@ void ModMenuUi::infoPane(ImVec2 pos, ImVec2 size) {
     if (!m->url.empty()) ImGui::TextColored(kDim, "%s", m->url.c_str());
     if (m->tested) ImGui::TextColored(kGood, "Tested");
     else ImGui::TextColored(kWarn, "Untested");
+    if (!m->language.empty())
+        ImGui::TextColored(kDim, "Translation (%s): switched by Language in the System tab%s.", languageName(m->language).c_str(),
+                           m->widescreenOnly ? ", only with Widescreen" : "");
     if (m->affectsSaves) ImGui::TextColored(kWarn, "Changes data that existing saves rely on.");
 
     ImGui::Separator();

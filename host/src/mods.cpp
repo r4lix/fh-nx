@@ -2,7 +2,11 @@
 #include "mods_state.hpp"
 
 #include <cstdio>
+#include <cstring>
 #include <string>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 ModsState& mods_state() {
     static ModsState s;
@@ -94,6 +98,21 @@ JSValue js_mod_plugins(JSContext* ctx, JSValueConst, int, JSValueConst*) {
 
 } // namespace
 
+// The console's language as a two-letter code ("fr" for French and Canadian French, "en"...), for Language: Auto.
+static std::string console_language() {
+#ifdef __SWITCH__
+    u64 code = 0;
+    if (R_SUCCEEDED(setInitialize())) {
+        if (R_FAILED(setGetSystemLanguage(&code))) code = 0;
+        setExit();
+    }
+    char s[9] = {0};
+    memcpy(s, &code, 8);                    // the language code is the string itself ("fr", "fr-CA", "en-US"...)
+    if (s[0] && s[1]) return std::string(s, 2);
+#endif
+    return "en";
+}
+
 extern "C" int mods_init(const char* www, const char* modsDir, const char* ini) {
     ModsState& s = mods_state();
     if (s.model) {                                  // a soft restart: the menu already applied its changes to the manager
@@ -105,6 +124,8 @@ extern "C" int mods_init(const char* www, const char* modsDir, const char* ini) 
     s.ini = ini;
     size_t n = s.mm.scan(modsDir);
     s.mm.loadConfig(ini);
+    s.mm.setSystemLanguage(console_language());
+    s.mm.applyLanguage();
     s.vfs = std::make_unique<Vfs>(www);
     s.vfs->setMods(s.mm.enabledDirs());
     s.model = std::make_unique<ModMenuModel>(s.mm, ini);

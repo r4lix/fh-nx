@@ -27,6 +27,14 @@ not work on the port (yet).
 The menu marks a mod as **(untested)** unless its `mod.json` says `"tested": true`; the `mod.json` files in this repository
 set it for the mods listed here.
 
+## Translations
+
+A translation is a mod whose `mod.json` has `"language"`, e.g. `"language": "fr"`. It is not ticked by hand: the menu's
+**Language** setting (hold **−**, System tab) switches it, along with any other mod of the same language. **Auto** (the default)
+follows the console's language when a translation for it is installed, else the game stays in English. A translation's
+pictures made for the Widescreen Mod go in a separate mod with `"widescreen_only": true` as well: it is used only while
+widescreen is on. A new game is best after changing the language.
+
 ## Widescreen Mod
 
 [Widescreen Mod](https://www.nexusmods.com/fearandhunger/mods/9) by yungrakin, with a fullscreen script by BearTiger and enemy

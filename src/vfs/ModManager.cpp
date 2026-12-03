@@ -53,6 +53,8 @@ bool parseMod(const fs::path& dir, Mod& m, std::string& err) {
     m.url = j.str("url");
     m.tested = j.boolean("tested");
     m.affectsSaves = j.boolean("affects_saves");
+    m.language = j.str("language");
+    m.widescreenOnly = j.boolean("widescreen_only");
 
     if (const Json* ps = j.get("plugins")) {
         for (const Json& p : ps->a) {
@@ -130,6 +132,7 @@ void ModManager::loadConfig(const std::string& iniPath) {
         if (eq == std::string::npos) continue;
         if (inGeneral) {
             if (line.compare(0, eq, "active") == 0) active_ = line.substr(eq + 1) != "0";
+            else if (line.compare(0, eq, "language") == 0) setLanguage(line.substr(eq + 1));
             continue;
         }
         if (!inMods) continue;
@@ -155,7 +158,7 @@ bool ModManager::saveConfig(const std::string& iniPath) const {
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
-        f << "[general]\nactive=" << (active_ ? '1' : '0') << "\n\n[mods]\n";
+        f << "[general]\nactive=" << (active_ ? '1' : '0') << "\nlanguage=" << language_ << "\n\n[mods]\n";
         for (const Mod& m : mods_) f << m.id << '=' << (m.enabled ? '1' : '0') << '\n';
         if (!f) return false;
     }
@@ -167,6 +170,22 @@ bool ModManager::saveConfig(const std::string& iniPath) const {
         fs::rename(tmp, iniPath, ec);
     }
     return !ec;
+}
+
+bool ModManager::isWidescreen(const Mod& m) {
+    for (const PluginEntry& p : m.plugins) if (p.name == "fullscreen") return true;
+    return false;
+}
+
+bool ModManager::languageWants(const Mod& m, const std::string& lang, bool widescreenOn) {
+    return m.language == lang && (!m.widescreenOnly || widescreenOn);
+}
+
+void ModManager::applyLanguage() {
+    bool ws = false;
+    for (const Mod& m : mods_) if (m.enabled && isWidescreen(m)) ws = true;
+    std::string lang = effectiveLanguage();
+    for (Mod& m : mods_) if (!m.language.empty()) m.enabled = languageWants(m, lang, ws);
 }
 
 Mod* ModManager::find(const std::string& id) {

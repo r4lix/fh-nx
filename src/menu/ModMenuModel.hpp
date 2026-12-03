@@ -27,7 +27,14 @@ public:
     const std::vector<Row>& rows() const { return rows_; }
     bool masterActive() const { return active_; }
     void setMasterActive(bool on) { active_ = on; }
-    void toggle(size_t row) { if (row < rows_.size()) rows_[row].enabled = !rows_[row].enabled; }
+    void toggle(size_t row) { if (row < rows_.size()) rows_[row].enabled = !rows_[row].enabled; refreshLanguageRows(); }
+
+    // Language (see ModManager::language): staged like the rows, so Apply commits it and Reset drops it.
+    const std::string& language() const { return lang_; }
+    const std::string& committedLanguage() const { return mm_.language(); }
+    void setLanguage(const std::string& l) { lang_ = l; refreshLanguageRows(); }
+    std::string effectiveLanguage() const { return lang_ == "auto" ? mm_.systemLanguage() : lang_; }
+    std::vector<std::string> languages() const;   // "auto", "en", then the languages of the installed translations
     bool moveUp(size_t row);      // lowers priority (loads earlier)
     bool moveDown(size_t row);    // raises priority (loads later, wins conflicts)
 
@@ -52,6 +59,8 @@ private:
     std::string ini_;
     std::vector<Row> rows_;
     bool active_;
+    std::string lang_;
+    void refreshLanguageRows();   // translation rows follow the language (and a widescreen-only one the widescreen row)
 
     void load();
     std::vector<std::string> enabledOrder(const std::vector<Row>& rows) const;
