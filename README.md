@@ -46,5 +46,4 @@ Saves are written to `sdmc:/switch/fh-nx/save`.
 
 ## Building
 
-Needs devkitPro with FFmpeg for the intro movie (`dkp-pacman -S switch-ffmpeg`). Run `tools/get_switch_v8.sh` once (fetches the switch-v8 libraries), then `make -f Makefile.v8` in `host/`. Notes on the V8 port:
-`docs/engine-alternatives.md`.
+Needs devkitPro with FFmpeg for the intro movie (`dkp-pacman -S switch-ffmpeg`). Run `tools/get_switch_v8.sh` once (fetches the switch-v8 libraries), then `make -f Makefile.v8` in `host/`.

@@ -12,8 +12,7 @@ The Switch has no browser, so fh-nx is a native host that runs the game's own RP
 - Sound, images and fonts are read from `sdmc:/switch/fh-nx/www` through a layered virtual file system (`src/vfs`) so that mods can override any file.
 
 `env.js` and `boot.js` are built into the NRO (`host/src/js_embed.S`). For development, put them in `sdmc:/switch/fh-nx/js/`
-with an empty file `js/use_sd_js` next to them: the NRO then runs those instead, so they can be edited without rebuilding
-(the `tools/dev_*.sh` uploads do this).
+with an empty file `js/use_sd_js` next to them: the NRO then runs those instead, so they can be edited without rebuilding.
 
 ## SD layout
 
@@ -53,38 +52,27 @@ Widescreen is the PC Widescreen Mod (1280x720) installed as a mod: setup in [`do
 The game's own `www/movies/intro.webm` (VP9 + Opus) plays as it is: the host decodes it with FFmpeg (`host/src/video.c`), at
 the movie's 25 fps while the game keeps 60. Nothing to convert.
 
-Older setups may still have a converted `intro.fhv` (JPEG frames + Ogg Vorbis, from `tools/transcode_video.py`); it is only used
-when there is no `.webm`.
 
 ## Building
 
-Needs devkitPro (`switch-dev`, libnx, the Switch portlibs: mesa/`libdrm_nouveau`, `libvorbis`) and a [quickjs-ng](https://github.com/quickjs-ng/quickjs) checkout.
+Needs devkitPro (`switch-dev`, libnx, the Switch portlibs: mesa / `libdrm_nouveau`, and FFmpeg for the intro movie:
+`dkp-pacman -S switch-ffmpeg`).
 
 ```sh
+tools/get_switch_v8.sh          # once: fetches the switch-v8 libraries (V8 15 with JIT)
 cd host
-make QJS=/path/to/quickjs-ng -j4      # -> host/build/fh-nx.nro
+make -f Makefile.v8             # -> host/build_v8/fh-nx.nro
 ```
 
-`host/icon.jpg` is the NRO icon (rebuild requires deleting `host/build/fh-nx.nro`, make does not track it).
+`env.js` and `boot.js` are built into the NRO, so a change to them needs a rebuild (or `js/use_sd_js`, see above).
+`host/src/gl_consts.inc` comes from `tools/gen_gl_consts.py`.
 
 ### PC tests
 
-The same JS layer runs on a PC against a real `www/` folder, with a stub GL, which is how most of the work was done:
-
-```sh
-make boot-test SECONDS=30                       # run the game headless for 30 s
-make boot-test SECONDS=30 EXTRA=tests/foo.js    # plus a probe script
-FH_MODS=/path/to/mods FH_MODS_INI=/path/to/mods.ini make boot-test
-```
-
-`tests/` has the checks (canvas conformance, map benchmarks, mod VFS tests); `tools/dev_run.sh` and friends drive a console over FTP and nxlink.
+`make test` builds and runs the C++ unit tests (JSON, file overlay and mod manager, menu model and languages, the ImGui
+menu drawn headless) with g++ on a PC.
 
 ## Performance
 
-At stock clocks on a Switch Lite the teleport survey of 17 maps stays above 30 fps (worst map about 33 ms per frame). Big lit maps are the tightest. Overclocking is the user's choice and is not required.
-
-## Tools
-
-- `tools/fh_manifest.py`: inventory, hash and verify a `www/` folder; can decrypt assets for inspection.
-- `tools/package_sd.sh <www>`: builds a copy-to-SD folder including the game, for testing on another console.
-- `tools/transcode_video.py`: WebM to `.fhv` (not needed any more: the WebM plays directly).
+At stock clocks on a Switch Lite the teleport survey of 17 maps stays above 30 fps (worst map about 33 ms per frame). Big lit
+maps are the tightest. Overclocking is the user's choice and is not required.
