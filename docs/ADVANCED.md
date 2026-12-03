@@ -28,6 +28,8 @@ sdmc:/switch/fh-nx/
 
 ## Mods
 
+Mods tested on a Switch, where to get them and what each needs: [`docs/MODS.md`](MODS.md).
+
 Hold **−** for two seconds to open the mods menu (D-pad/stick or touch, A toggles, Apply restarts the game). A mod is a folder in `mods/` with a `mod.json`:
 
 ```json
@@ -44,37 +46,7 @@ Everything else in the folder mirrors the game's `www` tree (`img/`, `audio/`, `
 
 ## Widescreen
 
-Widescreen is the PC [Fear and Hunger **Widescreen Mod**](https://www.nexusmods.com/fearandhunger/mods/9) by yungrakin on
-Nexus Mods (1280x720, the Switch's own resolution), installed as a mod. It is not included with the port: its files are
-the game's own art, edited to 16:9, and its page gives no permission to share them. Download it from its page (free Nexus
-account). Credits, from the mod's page: the mod by yungrakin, its fullscreen script by BearTiger, the enemy position
-shifting by LadyBaskerville.
-
-1. Download the mod and extract it on a PC. It holds a `www` folder.
-2. Copy the contents of that `www` folder (`img/` and `js/plugins/`) to `sdmc:/switch/fh-nx/mods/widescreen-1280/`.
-   Leave out its `js/plugins.js` (not needed) and its `js/plugins/FilterController.js`: that one is the game's own with a
-   stray line (`setfilter 0 0 0 0`) that stops it from loading, and with it the game's screen filter effects.
-3. Add the two files from [`extras/widescreen-mod/`](../extras/widescreen-mod) of this repository to the same folder:
-   `mod.json` (names the mod for the menu and puts ambiance lines where they are in 4:3) and
-   `js/plugins/CenterCharacterSelect.js` (centres the character select portraits and the intro characters).
-   Already set up before 1.1.2? Replace your `mod.json` with the new one.
-4. In game, hold **−** > System > **Widescreen**, then Apply (the game restarts). Without the mod installed the button says
-   so and stays off.
-
-The folder should end up like this:
-
-```
-sdmc:/switch/fh-nx/mods/widescreen-1280/
-  mod.json
-  img/...                        from the mod
-  js/plugins/fullscreen.js       from the mod
-  js/plugins/ShiftEnemies.js     from the mod
-  js/plugins/CenterCharacterSelect.js
-```
-
-Tested on a Switch Lite with this setup: title screen, character select (portraits centred), intro video, the character
-intro with its choices, the "Save your character info" prompt, the game-mode choice, the first map and a battle with
-ambiance lines where they are in 4:3, and the menu's Widescreen switch with Apply (restart into and out of 1280x720).
+Widescreen is the PC Widescreen Mod (1280x720) installed as a mod: setup in [`docs/MODS.md`](MODS.md#widescreen-mod).
 
 ## Intro video
 

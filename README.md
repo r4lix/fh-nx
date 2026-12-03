@@ -22,7 +22,7 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 - **CPU clock: Off.** A new choice in the menu (hold **-**, System tab): the game never touches the clocks and opens no clock
   service at all, for a sys-clk / Horizon OC profile or anything else that manages them.
 - **Widescreen now uses the PC Widescreen Mod** (1280x720) installed as a mod: the System tab's Widescreen button switches it
-  on and off, and says so when the mod is missing (setup: `docs/ADVANCED.md`). The port's own 1110x624 mode is gone.
+  on and off, and says so when the mod is missing (setup: `docs/MODS.md`). The port's own 1110x624 mode is gone.
   Tested on a Switch Lite: title, character select, intro video, the character intro and its choices, the save prompt,
   the game-mode choice, the first map with its ambiance lines, and switching it on and off from the menu.
 - **The intro video plays straight from the game's `intro.webm`** (FFmpeg on the Switch): no more conversion on a PC.
@@ -50,7 +50,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 2. Copy the game's `www` folder (the one holding `js`, `img`, `audio`, `data`...) to `sdmc:/switch/fh-nx/www`.
 3. Launch **Fear & Hunger** from the homebrew menu. For full speed, open the homebrew menu through a game (hold **R** while
    starting any game): the game then runs with V8's JIT. Opened from the album it still works, just slower.
-4. Optional: widescreen needs the PC Widescreen Mod set up as a mod (`docs/ADVANCED.md`). Without it the game stays 4:3.
+4. Optional: mods, such as the PC Widescreen Mod (1280x720). See [`docs/MODS.md`](docs/MODS.md) for the mods tested on a Switch,
+   where to get them and how to install them. Without mods the game is the original 4:3.
 
 Hold **-** for 2 seconds in game for the menu: mods, controls, system settings (CPU clock, widescreen, performance overlay) and
 a Debug tab for testing.
