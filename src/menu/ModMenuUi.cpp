@@ -162,8 +162,8 @@ void ModMenuUi::tabMods() {
     }
     if (selected_ >= rows.size()) selected_ = rows.size() - 1;
 
-    static const char* sortNames[] = {"Load order", "Name", "Enabled first", "Author", "Tested first"};
-    if (ImGui::Button((std::string("Sort: ") + sortNames[sort_] + "###sort").c_str())) sort_ = (sort_ + 1) % 5;
+    static const char* sortNames[] = {"Load order", "Name", "Enabled first"};
+    if (ImGui::Button((std::string("Sort: ") + sortNames[sort_] + "###sort").c_str())) sort_ = (sort_ + 1) % 3;
     ImGui::SameLine();
     ImGui::PushStyleColor(ImGuiCol_Text, kDim);
     ImGui::TextUnformatted(sort_ == 0 ? "top loads first, bottom wins" : "display only");
@@ -172,13 +172,9 @@ void ModMenuUi::tabMods() {
     std::vector<size_t> order(rows.size());
     for (size_t i = 0; i < order.size(); i++) order[i] = i;
     auto nameOf = [&](size_t i) { const Mod* m = model_.mod(i); return lowerStr(m ? m->name : rows[i].id); };
-    auto authorOf = [&](size_t i) { const Mod* m = model_.mod(i); return lowerStr(m ? m->author : std::string()); };
-    auto testedOf = [&](size_t i) { const Mod* m = model_.mod(i); return m && m->tested; };
     switch (sort_) {
     case 1: std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return nameOf(a) < nameOf(b); }); break;
     case 2: std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return rows[a].enabled > rows[b].enabled; }); break;
-    case 3: std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return authorOf(a) < authorOf(b); }); break;
-    case 4: std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return testedOf(a) > testedOf(b); }); break;
     default: break;
     }
 
@@ -195,10 +191,6 @@ void ModMenuUi::tabMods() {
         ImGui::SameLine();
         std::string label = m ? m->name : rows[i].id;
         if (ImGui::Selectable(label.c_str(), selected_ == i)) selected_ = i;
-        if (m && !m->tested) {
-            ImGui::SameLine();
-            ImGui::TextColored(kDim, "(untested)");
-        }
         if (m && m->affectsSaves) {
             ImGui::SameLine();
             ImGui::TextColored(kWarn, "(saves)");
@@ -355,13 +347,8 @@ void ModMenuUi::tabHelp() {
     ImGui::TextWrapped("Apply restarts the game with the new mod set: it asks first, then goes back to the title screen. "
                        "Save before you apply: progress since your last save is lost. Your save files are kept.");
     ImGui::Spacing();
-    ImGui::TextColored(kGood, "(tested)");
-    ImGui::SameLine();
-    ImGui::TextWrapped("marks a mod that has been tested on a Switch at least once.");
-    ImGui::Spacing();
-    ImGui::TextColored(kDim, "(untested)");
-    ImGui::SameLine();
-    ImGui::TextWrapped("marks a mod nobody has run on a Switch yet. It may not work.");
+    ImGui::TextWrapped("A mod is a folder in sdmc:/switch/fh-nx/mods/ holding the mod's files the way they sit in the game's "
+                       "www folder on PC. A translation goes in sdmc:/switch/fh-nx/languages/<code>/ instead (fr, de...).");
     ImGui::Spacing();
     ImGui::TextColored(kWarn, "(saves)");
     ImGui::SameLine();
@@ -424,14 +411,6 @@ void ModMenuUi::infoPane(ImVec2 pos, ImVec2 size) {
         return;
     }
     ImGui::TextUnformatted(m->name.c_str());
-    if (!m->version.empty() || !m->author.empty())
-        ImGui::TextColored(kDim, "%s%s%s", m->version.empty() ? "" : ("v" + m->version).c_str(),
-                           (!m->version.empty() && !m->author.empty()) ? "  by " : (m->author.empty() ? "" : "by "),
-                           m->author.c_str());
-    if (!m->description.empty()) ImGui::TextWrapped("%s", m->description.c_str());
-    if (!m->url.empty()) ImGui::TextColored(kDim, "%s", m->url.c_str());
-    if (m->tested) ImGui::TextColored(kGood, "Tested");
-    else ImGui::TextColored(kWarn, "Untested");
     if (!m->language.empty())
         ImGui::TextColored(kDim, "Translation (%s): switched by Language in the System tab%s.", languageName(m->language).c_str(),
                            m->widescreenOnly ? ", only with Widescreen" : "");

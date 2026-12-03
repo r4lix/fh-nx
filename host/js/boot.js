@@ -15,15 +15,17 @@
   step("libs loaded");
 
   for (const f of ["js/rpg_core.js", "js/rpg_managers.js", "js/rpg_objects.js", "js/rpg_scenes.js", "js/rpg_sprites.js",
-    "js/rpg_windows.js", "js/plugins.js"]) __loadScript(f);
+    "js/rpg_windows.js"]) __loadScript(f);
+  // The game's own plugin list, never a mod's copy: each enabled mod's js/plugins.js is merged into it below.
+  if (nx.loadScript(nx.root + "/js/plugins.js") === null) throw new Error("cannot load js/plugins.js");
   step("engine loaded");
 
   // Mods: plugins that enabled mods add to the game, and parameter overrides of existing ones (host/src/mods.cpp).
   if (nx.modPlugins) {
     const m = JSON.parse(nx.modPlugins());
     for (const o of m.overrides) {
-      const p = g.$plugins.find((x) => x.name === o.plugin);
-      if (p) Object.assign(p.parameters, o.parameters); else nx.log("mod: parameter override for unknown plugin " + o.plugin);
+      const p = g.$plugins.filter((x) => x.name === o.plugin)[o.occurrence || 0];
+      if (p) { Object.assign(p.parameters, o.parameters); if (o.status !== undefined) p.status = o.status; } else nx.log("mod: parameter override for unknown plugin " + o.plugin);
     }
     for (const e of m.plugins) {
       const ex = g.$plugins.find((x) => x.name === e.name);

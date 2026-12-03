@@ -90,7 +90,10 @@ JSValue js_mod_plugins(JSContext* ctx, JSValueConst, int, JSValueConst*) {
     for (const ParamOverride& o : s.mm.paramOverrides()) {
         if (!first) out += ",";
         first = false;
-        out += "{\"plugin\":" + jesc(o.plugin) + ",\"parameters\":" + params(o.params) + "}";
+        out += "{\"plugin\":" + jesc(o.plugin) + ",\"parameters\":" + params(o.params);
+        if (o.occurrence) out += ",\"occurrence\":" + std::to_string(o.occurrence);
+        if (o.status >= 0) out += o.status ? ",\"status\":true" : ",\"status\":false";
+        out += "}";
     }
     out += "]}";
     return JS_NewString(ctx, out.c_str());

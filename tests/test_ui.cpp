@@ -44,13 +44,12 @@ int main() {
     fs::path root = fs::temp_directory_path() / "fh_ui_test";
     fs::remove_all(root);
     fs::path mods = root / "mods", ini = root / "cfg/mods.ini";
-    put(mods / "art/mod.json", R"({"name":"Art","version":"1.0","author":"me","description":"Pretty."})");
     put(mods / "art/img/pictures/a.png", "x");
-    put(mods / "map/mod.json", R"({"name":"Map","affects_saves":true,"plugins":["P"]})");
+    put(mods / "map/js/plugins/P.js", "//");
     put(mods / "map/data/Map074.json", "x");
-    put(mods / "wide/mod.json", R"({"name":"Wide","plugins":["fullscreen"]})");
-    put(mods / "fr/mod.json", R"({"name":"FR","language":"fr"})");
-    put(mods / "frws/mod.json", R"({"name":"FR 16:9","language":"fr","widescreen_only":true})");
+    put(mods / "wide/js/plugins/fullscreen.js", "//");
+    put(root / "languages/fr/data/Map001.json", "x");
+    put(root / "languages/fr/widescreen/img/pictures/title.png", "x");
 
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();

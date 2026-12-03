@@ -21,6 +21,7 @@ sdmc:/switch/fh-nx/
   fh-nx.nro            the whole port (its scripts are built in)
   www/                 the game (MV "www" folder)
   mods/<id>/           one folder per mod
+  languages/<code>/    a translation (fr, de...), its 16:9 pictures in languages/<code>/widescreen/
   mods.ini             which mods are enabled
   log.txt              last run's log
 ```
@@ -29,19 +30,21 @@ sdmc:/switch/fh-nx/
 
 Mods tested on a Switch, where to get them and what each needs: [`docs/MODS.md`](MODS.md).
 
-Hold **−** for two seconds to open the mods menu (D-pad/stick or touch, A toggles, Apply restarts the game). A mod is a folder in `mods/` with a `mod.json`:
+Hold **−** for two seconds to open the mods menu (D-pad/stick or touch, A toggles, Apply restarts the game). A mod is a folder
+in `mods/` holding the mod's files the way they sit in the game's `www` folder (`img/`, `audio/`, `data/`, `js/plugins/`...),
+as on PC. There is no description file: the menu shows the folder name.
 
-```json
-{
-  "name": "Widescreen 16:9 (1280x720)",
-  "version": "1.0",
-  "description": "...",
-  "plugins": [ { "name": "fullscreen" } ],
-  "plugin_params": [ { "plugin": "TerraxLighting", "params": { "Screensize X": "1280" } } ]
-}
-```
+- Files shadow the game's own. Later mods win. Images and audio can be plain `.png` / `.ogg`; they are wrapped into MV's
+  encrypted format on the fly using the key in `System.json`.
+- A mod's `js/plugins.js` is not used in place of the game's: it is compared with it. Plugins the game does not have are
+  added, changed parameters and on/off states of the game's plugins are applied. So mods that each ship a full
+  `plugins.js` (a widescreen mod and a translation) work together.
+- A mod without a `plugins.js` gets every plugin file in its `js/plugins/` that the game does not list added, switched on.
+  With one, a file it does not list does not run, as on PC; the port's own plugins (`@author fh-nx`) are the exception.
+- A mod with files in `data/` is marked **(saves)** in the menu: toggling it can break existing saves.
 
-Everything else in the folder mirrors the game's `www` tree (`img/`, `audio/`, `data/`, `js/plugins/`) and shadows the original files. Later mods win. Images and audio can be plain `.png` / `.ogg`; they are wrapped into MV's encrypted format on the fly using the key in `System.json`. `plugins` are appended to the plugin list and loaded from `js/plugins/`; `plugin_params` override the parameters of plugins already in `plugins.js`.
+Translations go in `languages/<code>/` (`fr`, `de`...) the same way, and pictures made for the Widescreen Mod in
+`languages/<code>/widescreen/`. The **Language** setting (System tab) switches them: **Auto** follows the console's language.
 
 ## Widescreen
 

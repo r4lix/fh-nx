@@ -39,79 +39,150 @@ std::string conflictKey(const std::string& rel) {
     return k;
 }
 
-bool parseMod(const fs::path& dir, Mod& m, std::string& err) {
+// One entry of an RPG Maker MV js/plugins.js ("var $plugins = [ {name, status, description, parameters}, ... ];").
+struct PluginJs {
+    std::string name, description;
+    bool status = true;
+    std::vector<std::pair<std::string, std::string>> params;
+};
+
+bool readPluginsJs(const fs::path& p, std::vector<PluginJs>& out) {
     std::string text;
-    if (!readText(dir / "mod.json", text)) { err = "no mod.json"; return false; }
+    if (!readText(p, text)) return false;
+    size_t a = text.find('['), b = text.rfind(']');
+    if (a == std::string::npos || b == std::string::npos || b < a) return false;
     Json j;
-    if (!Json::parse(text, j, err)) return false;
-    if (j.t != Json::Obj) { err = "mod.json is not an object"; return false; }
-
-    m.name = j.str("name", m.id);
-    m.version = j.str("version");
-    m.author = j.str("author");
-    m.description = j.str("description");
-    m.url = j.str("url");
-    m.tested = j.boolean("tested");
-    m.affectsSaves = j.boolean("affects_saves");
-    m.language = j.str("language");
-    m.widescreenOnly = j.boolean("widescreen_only");
-
-    if (const Json* ps = j.get("plugins")) {
-        for (const Json& p : ps->a) {
-            PluginEntry e;
-            e.name = p.t == Json::Str ? p.s : p.str("name");
-            if (e.name.empty()) continue;
-            e.description = p.str("description");
-            if (const Json* pr = p.get("parameters"))
-                for (size_t k = 0; k < pr->keys.size(); k++)
-                    e.params.emplace_back(pr->keys[k], pr->a[k].t == Json::Str ? pr->a[k].s : "");
-            m.plugins.push_back(std::move(e));
-        }
-    }
-
-    if (const Json* po = j.get("plugin_params")) {
-        for (const Json& o : po->a) {
-            ParamOverride ov;
-            ov.plugin = o.str("plugin");
-            const Json* pr = o.get("params");
-            if (ov.plugin.empty() || !pr) continue;
+    std::string err;
+    if (!Json::parse(text.substr(a, b - a + 1), j, err) || j.t != Json::Arr) return false;
+    for (const Json& e : j.a) {
+        PluginJs pj;
+        pj.name = e.str("name");
+        if (pj.name.empty()) continue;
+        pj.description = e.str("description");
+        pj.status = e.boolean("status", true);
+        if (const Json* pr = e.get("parameters"))
             for (size_t k = 0; k < pr->keys.size(); k++)
-                ov.params.emplace_back(pr->keys[k], pr->a[k].t == Json::Str ? pr->a[k].s : "");
-            m.paramOverrides.push_back(std::move(ov));
-        }
+                pj.params.emplace_back(pr->keys[k], pr->a[k].t == Json::Str ? pr->a[k].s : "");
+        out.push_back(std::move(pj));
     }
+    return true;
+}
 
+const PluginJs* findPlugin(const std::vector<PluginJs>& v, const std::string& name, int occurrence = 0) {
+    for (const PluginJs& p : v) if (p.name == name && occurrence-- == 0) return &p;
+    return nullptr;
+}
+
+// The port's own plugins (extras/) say "@author fh-nx" in their header: added even when the mod's plugins.js does not list them.
+bool portPlugin(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    char buf[2048] = {0};
+    f.read(buf, sizeof buf - 1);
+    return std::string(buf, (size_t)f.gcount()).find("@author fh-nx") != std::string::npos;
+}
+
+// A mod is a folder laid out like the game's www folder, as it is installed on PC. No description file: its plugin
+// changes come from its own js/plugins.js, compared with the game's (plugins the game does not have are added, changed
+// parameters and on/off states of the game's plugins are applied). A mod without a plugins.js gets every plugin file in
+// its js/plugins/ that the game does not list added, switched on; with one, only the port's own plugins are (portPlugin):
+// as on PC, a file its plugins.js does not list does not run. `skip` is a sub-folder that is another mod (a translation's
+// widescreen/ pictures).
+void loadMod(const fs::path& dir, Mod& m, const std::vector<PluginJs>& base, const std::string& skip = "") {
     std::error_code ec;
     for (fs::recursive_directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!skip.empty() && it->is_directory(ec) && it->path().filename() == skip && it->path().parent_path() == dir) {
+            it.disable_recursion_pending();
+            continue;
+        }
         if (!it->is_regular_file(ec)) continue;
         std::string name = it->path().filename().string();
         if (name == ".DS_Store" || name == "Thumbs.db") continue;
         std::string rel = it->path().lexically_relative(dir).generic_string();
-        if (lower(rel) == "mod.json") continue;
+        std::string l = lower(rel);
+        if (l == "js/plugins.js") continue;              // merged into the game's list, never used in its place
+        if (l.compare(0, 5, "data/") == 0) m.affectsSaves = true;
         m.files.push_back(std::move(rel));
     }
     std::sort(m.files.begin(), m.files.end());
-    return true;
+
+    std::vector<PluginJs> own;
+    bool hasList = readPluginsJs(dir / "js" / "plugins.js", own);
+    std::map<std::string, int> seen;
+    for (const PluginJs& p : own) {
+        int occ = seen[p.name]++;
+        const PluginJs* b = findPlugin(base, p.name, occ);
+        if (!b) {
+            if (!p.status) continue;
+            m.plugins.push_back({p.name, p.description, p.params});
+            continue;
+        }
+        ParamOverride ov;
+        ov.plugin = p.name;
+        ov.occurrence = occ;
+        for (const auto& kv : p.params) {
+            bool same = false;
+            for (const auto& bkv : b->params) if (bkv.first == kv.first) { same = bkv.second == kv.second; break; }
+            if (!same) ov.params.push_back(kv);
+        }
+        if (p.status != b->status) ov.status = p.status ? 1 : 0;
+        if (!ov.params.empty() || ov.status >= 0) m.paramOverrides.push_back(std::move(ov));
+    }
+    for (const std::string& f : m.files) {
+        std::string l = lower(f);
+        if (l.compare(0, 11, "js/plugins/") != 0 || !endsWith(l, ".js") || l.find('/', 11) != std::string::npos) continue;
+        std::string name = f.substr(11, f.size() - 14);
+        if (findPlugin(base, name) || findPlugin(own, name)) continue;
+        if (hasList && !portPlugin(dir / f)) continue;
+        m.plugins.push_back({name, "", {}});
+    }
 }
 
 } // namespace
 
-size_t ModManager::scan(const std::string& modsDir) {
+size_t ModManager::scan(const std::string& modsDir, const std::string& wwwDir, const std::string& languagesDir) {
     mods_.clear();
     errors_.clear();
-    std::error_code ec;
-    std::vector<fs::path> dirs;
-    for (fs::directory_iterator it(modsDir, ec), end; !ec && it != end; it.increment(ec))
-        if (it->is_directory(ec)) dirs.push_back(it->path());
-    std::sort(dirs.begin(), dirs.end());
+    fs::path root = fs::path(modsDir).parent_path();
+    std::vector<PluginJs> base;
+    readPluginsJs(fs::path(wwwDir.empty() ? (root / "www").string() : wwwDir) / "js" / "plugins.js", base);
 
-    for (const fs::path& d : dirs) {
+    auto subdirs = [](const fs::path& d) {
+        std::vector<fs::path> out;
+        std::error_code ec;
+        for (fs::directory_iterator it(d, ec), end; !ec && it != end; it.increment(ec))
+            if (it->is_directory(ec)) out.push_back(it->path());
+        std::sort(out.begin(), out.end());
+        return out;
+    };
+
+    for (const fs::path& d : subdirs(modsDir)) {
         Mod m;
-        m.id = d.filename().string();
+        m.id = m.name = d.filename().string();
         m.dir = d.generic_string();
-        std::string err;
-        if (parseMod(d, m, err)) mods_.push_back(std::move(m));
-        else errors_.push_back(m.id + ": " + err);
+        loadMod(d, m, base);
+        mods_.push_back(std::move(m));
+    }
+
+    // Translations: languages/<code>/ (the translation as installed on PC) and languages/<code>/widescreen/ (its pictures
+    // made for the Widescreen Mod). Switched by the Language setting, always after the other mods.
+    for (const fs::path& d : subdirs(languagesDir.empty() ? root / "languages" : fs::path(languagesDir))) {
+        Mod m;
+        m.language = lower(d.filename().string());
+        m.id = "languages/" + m.language;
+        m.name = "Translation (" + m.language + ")";
+        m.dir = d.generic_string();
+        loadMod(d, m, base, "widescreen");
+        Mod w;
+        w.language = m.language;
+        w.widescreenOnly = true;
+        w.id = m.id + "/widescreen";
+        w.name = m.name + ", 16:9 pictures";
+        mods_.push_back(std::move(m));
+        if (fs::is_directory(d / "widescreen")) {
+            w.dir = (d / "widescreen").generic_string();
+            loadMod(d / "widescreen", w, base);
+            mods_.push_back(std::move(w));
+        }
     }
     return mods_.size();
 }
@@ -149,6 +220,11 @@ void ModManager::loadConfig(const std::string& iniPath) {
     }
     for (Mod& m : mods_) sorted.push_back(std::move(m));   // new mods: disabled, at the end
     mods_ = std::move(sorted);
+    translationsLast();
+}
+
+void ModManager::translationsLast() {
+    std::stable_partition(mods_.begin(), mods_.end(), [](const Mod& m) { return m.language.empty(); });
 }
 
 bool ModManager::saveConfig(const std::string& iniPath) const {
@@ -159,7 +235,8 @@ bool ModManager::saveConfig(const std::string& iniPath) const {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
         f << "[general]\nactive=" << (active_ ? '1' : '0') << "\nlanguage=" << language_ << "\n\n[mods]\n";
-        for (const Mod& m : mods_) f << m.id << '=' << (m.enabled ? '1' : '0') << '\n';
+        for (const Mod& m : mods_)
+            if (m.language.empty()) f << m.id << '=' << (m.enabled ? '1' : '0') << '\n';   // translations follow language=
         if (!f) return false;
     }
     fs::rename(tmp, iniPath, ec);     // an interrupted write must not leave a half-written ini
@@ -219,6 +296,7 @@ void ModManager::apply(const std::vector<std::pair<std::string, bool>>& order) {
     }
     for (Mod& m : mods_) sorted.push_back(std::move(m));
     mods_ = std::move(sorted);
+    translationsLast();
 }
 
 std::vector<std::string> ModManager::enabledDirs() const {

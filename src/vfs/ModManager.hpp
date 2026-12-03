@@ -14,17 +14,17 @@ struct PluginEntry {
 // resizing TerraxLighting). Applied over the base plugins.js entry; later mods win.
 struct ParamOverride {
     std::string plugin;
+    int status = -1;           // -1 unchanged, 0 off, 1 on
+    int occurrence = 0;        // which entry of that name (plugins.js may list a plugin twice, e.g. YEP_ItemCore)
     std::vector<std::pair<std::string, std::string>> params;
 };
 
 struct Mod {
     std::string id;            // folder name; also the key in mods.ini
     std::string dir;           // absolute path to the mod folder
-    std::string name, version, author, description;
+    std::string name;          // shown in the menu: the folder name
     bool enabled = false;
-    std::string url;           // where the mod comes from (credit / support link)
-    bool tested = false;       // ran on real hardware; the menu marks the rest as untested
-    bool affectsSaves = false; // menu warns before toggling: it changes data existing saves rely on
+    bool affectsSaves = false; // has data/ files: menu warns before toggling, they change data existing saves rely on
     std::string language;      // a translation ("fr"...): switched by the Language setting, not by hand
     bool widescreenOnly = false; // only used together with a widescreen mod (e.g. a translation's 16:9 pictures)
     std::vector<PluginEntry> plugins;
@@ -32,7 +32,7 @@ struct Mod {
     std::vector<std::string> files;   // files the mod overrides, relative to its root
 };
 
-// Finds mods under <modsDir>/<id>/mod.json and keeps their enabled state and load order.
+// Finds mods (any folder under <modsDir>, laid out like www) and translations (<root>/languages/<code>/) and keeps their enabled state and load order.
 // Load order is list order; later mods win file conflicts.
 class ModManager {
 public:
@@ -41,8 +41,9 @@ public:
         std::vector<std::string> mods;    // ids of the enabled mods providing it, load order
     };
 
-    // Returns the number of mods found. Folders without a usable mod.json land in errors().
-    size_t scan(const std::string& modsDir);
+    // Returns the number of mods found. wwwDir / languagesDir default to www/ and languages/ next to modsDir; the game's
+    // js/plugins.js is what each mod's own plugins.js is compared with.
+    size_t scan(const std::string& modsDir, const std::string& wwwDir = "", const std::string& languagesDir = "");
 
     // mods.ini: an optional "[general]" section (active=0|1) and a "[mods]" section of "<id>=<0|1>" lines, in load order. Missing ids are
     // dropped, new mods are appended disabled.
@@ -63,7 +64,7 @@ public:
     void setActive(bool on) { active_ = on; }
 
     // Language (mods.ini [general] language=): "auto" follows the console's language (setSystemLanguage), "en" is the game
-    // as shipped, anything else turns on the mods whose mod.json has that "language" (widescreen_only ones only together
+    // as shipped, anything else turns on the translation in languages/<code>/ (its widescreen/ pictures only together
     // with an enabled widescreen mod) and turns the other translations off.
     const std::string& language() const { return language_; }
     void setLanguage(const std::string& l) { language_ = l.empty() ? "auto" : l; }
@@ -84,6 +85,7 @@ public:
     std::vector<Conflict> conflicts() const;
 
 private:
+    void translationsLast();   // translations always load after the other mods, a translation before its widescreen/ part
     std::vector<Mod> mods_;
     std::vector<std::string> errors_;
     bool active_ = true;

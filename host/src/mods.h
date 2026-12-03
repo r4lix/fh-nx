@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-/* Scan <modsDir>/<id>/mod.json, load <ini> (enabled flags + order), and layer the enabled mods over <www>.
+/* Scan <modsDir>/<id>/ (and languages/ next to it), load <ini> (enabled flags + order), and layer the enabled mods over <www>.
  * Returns the number of mods found. */
 int mods_init(const char *www, const char *modsDir, const char *ini);
 

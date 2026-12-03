@@ -22,14 +22,12 @@ int main() {
 
     // art: files only. wide: files + plugin + param override. map: files, touches saves.
     // cheat: plugin only.
-    put(mods / "art/mod.json", R"({"name":"Art"})");
+    put(root / "www/js/plugins.js", R"(var $plugins = [{"name":"T","status":true,"description":"","parameters":{"k":"a"}}];)");
     put(mods / "art/img/pictures/a.png", "x");
     put(mods / "art/img/pictures/b.png", "x");
-    put(mods / "wide/mod.json", R"({"name":"Wide","plugins":["Full"],"plugin_params":[{"plugin":"T","params":{"k":"v"}}]})");
+    put(mods / "wide/js/plugins.js", R"(var $plugins = [{"name":"T","status":true,"description":"","parameters":{"k":"v"}},{"name":"Full","status":true,"description":"","parameters":{}}];)");
     put(mods / "wide/img/pictures/a.rpgmvp", "x");
-    put(mods / "map/mod.json", R"({"name":"Map","affects_saves":true})");
     put(mods / "map/data/Map074.json", "x");
-    put(mods / "cheat/mod.json", R"({"name":"Cheat","plugins":["Win"]})");
     put(mods / "cheat/js/plugins/Win.js", "//");
 
     ModManager mm;
@@ -136,20 +134,20 @@ int main() {
     // Language: translations follow it, the 16:9 pictures of a translation only with widescreen on.
     {
         fs::path lm = root / "lmods", lini = root / "cfg/lang.ini";
-        put(lm / "ws/mod.json", R"({"name":"Widescreen","plugins":["fullscreen"]})");
-        put(lm / "fr/mod.json", R"({"name":"FR","language":"fr"})");
-        put(lm / "frws/mod.json", R"({"name":"FR 16:9","language":"fr","widescreen_only":true})");
-        put(lm / "de/mod.json", R"({"name":"DE","language":"de"})");
-        { std::ofstream f(lini, std::ios::trunc); f << "[general]\nactive=1\n\n[mods]\nws=1\nfr=0\nfrws=0\nde=1\n"; }
+        put(lm / "ws/js/plugins/fullscreen.js", "//");
+        put(root / "languages/fr/data/Map001.json", "x");
+        put(root / "languages/fr/widescreen/img/pictures/title.png", "x");
+        put(root / "languages/de/data/Map001.json", "x");
+        { std::ofstream f(lini, std::ios::trunc); f << "[general]\nactive=1\n\n[mods]\nws=1\n"; }
         auto on = [](ModManager& m, const char* id) { return m.find(id) && m.find(id)->enabled; };
 
         ModManager a;                                                  // auto, French console: French on, German off
         a.scan(lm.string()); a.loadConfig(lini.string()); a.setSystemLanguage("fr"); a.applyLanguage();
-        CHECK(a.language() == "auto" && on(a, "fr") && on(a, "frws") && !on(a, "de") && on(a, "ws"));
+        CHECK(a.language() == "auto" && on(a, "languages/fr") && on(a, "languages/fr/widescreen") && !on(a, "languages/de") && on(a, "ws"));
 
         ModManager b;                                                  // auto, English console: no translation
         b.scan(lm.string()); b.loadConfig(lini.string()); b.setSystemLanguage("en"); b.applyLanguage();
-        CHECK(!on(b, "fr") && !on(b, "frws") && !on(b, "de"));
+        CHECK(!on(b, "languages/fr") && !on(b, "languages/fr/widescreen") && !on(b, "languages/de"));
 
         ModMenuModel menu2(a, lini.string());                          // menu: English, then French without widescreen
         CHECK(menu2.languages().size() == 4 && !menu2.dirty());
@@ -158,8 +156,8 @@ int main() {
         size_t ws = 0, fr = 0, frws = 0;
         for (size_t i = 0; i < menu2.rows().size(); i++) {
             if (menu2.rows()[i].id == "ws") ws = i;
-            if (menu2.rows()[i].id == "fr") fr = i;
-            if (menu2.rows()[i].id == "frws") frws = i;
+            if (menu2.rows()[i].id == "languages/fr") fr = i;
+            if (menu2.rows()[i].id == "languages/fr/widescreen") frws = i;
         }
         CHECK(!menu2.rows()[fr].enabled && !menu2.rows()[frws].enabled);
         menu2.setLanguage("fr");
@@ -171,7 +169,7 @@ int main() {
         CHECK(menu2.apply());
         ModManager c;                                                  // saved: language=en survives a restart
         c.scan(lm.string()); c.loadConfig(lini.string()); c.setSystemLanguage("fr"); c.applyLanguage();
-        CHECK(c.language() == "en" && !on(c, "fr") && on(c, "ws"));
+        CHECK(c.language() == "en" && !on(c, "languages/fr") && on(c, "ws"));
     }
 
     fs::remove_all(root);

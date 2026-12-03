@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 
-// Minimal JSON reader, enough for mod.json. No writer: nothing in the port needs one.
+// Minimal JSON reader, enough for js/plugins.js. No writer: nothing in the port needs one.
 struct Json {
     enum Type { Null, Bool, Num, Str, Arr, Obj };
     Type t = Null;

@@ -52,29 +52,56 @@ int main() {
     put(base / "audio/bgm/x.rpgmvo", "base-x");
     put(base / "data/Map074.json", "base-map");
 
-    put(mods / "hdart/mod.json", R"({"name":"HD Art","version":"1.0"})");
+    put(base / "js/plugins.js", R"(var $plugins =
+[
+{"name":"TerraxLighting","status":true,"description":"","parameters":{"Screensize X":"816","Screensize Y":"624"}},
+{"name":"FilterController","status":true,"description":"","parameters":{}},
+{"name":"Dup","status":false,"description":"","parameters":{"x":""}},
+{"name":"Dup","status":true,"description":"","parameters":{"x":"1"}}
+];
+)");
     put(mods / "hdart/img/pictures/a.png", "hd-a-plain");
     put(mods / "hdart/img/pictures/c.png", "hd-c");
-    put(mods / "mapfix/mod.json", R"({"name":"Map fix","affects_saves":true})");
     put(mods / "mapfix/data/Map074.json", "fixed-map");
     put(mods / "mapfix/img/pictures/a.rpgmvp", "fix-a-enc");
-    put(mods / "cheat/mod.json", R"({"name":"Cheat","plugins":[{"name":"AlwaysWin","parameters":{"on":"1"}},"Plain"]})");
+    // cheat: its plugins.js adds AlwaysWin (with a parameter) and switches FilterController off; Plain.js is a plugin
+    // file no plugins.js lists, FilterController.js replaces the game's file.
+    put(mods / "cheat/js/plugins.js", R"(var $plugins =
+[
+{"name":"TerraxLighting","status":true,"description":"","parameters":{"Screensize X":"816","Screensize Y":"624"}},
+{"name":"FilterController","status":false,"description":"","parameters":{}},
+{"name":"AlwaysWin","status":true,"description":"win","parameters":{"on":"1"}},
+{"name":"Unused","status":false,"description":"","parameters":{}}
+];
+)");
     put(mods / "cheat/js/plugins/AlwaysWin.js", "//");
-    put(mods / "hdart/mod.json", R"({"name":"HD Art","version":"1.0","plugin_params":[{"plugin":"TerraxLighting","params":{"Screensize X":"1280"}},{"params":{}}]})");
-    put(mods / "broken/mod.json", "{ nope");
-    put(mods / "nomanifest/readme.txt", "x");
+    put(mods / "cheat/js/plugins/Plain.js", "/* @author fh-nx */");      // the port's own plugin: added
+    put(mods / "cheat/js/plugins/Leftover.js", "//");                   // not in its plugins.js: does not run, as on PC
+    put(mods / "cheat/js/plugins/FilterController.js", "//");
+    // hdart: its plugins.js changes one TerraxLighting parameter.
+    put(mods / "hdart/js/plugins.js", R"(var $plugins = [{"name":"TerraxLighting","status":true,"description":"","parameters":{"Screensize X":"1280","Screensize Y":"624"}},{"name":"FilterController","status":true,"description":"","parameters":{}},{"name":"Dup","status":false,"description":"","parameters":{"x":""}},{"name":"Dup","status":true,"description":"","parameters":{"x":"1"}}];)");
+    put(mods / "zloose/js/plugins/Loose.js", "//");                      // no plugins.js: every new plugin file is added
+    put(mods / "hdart/mod.json", "{ an old description file is just another file }");
+    put(mods / "readme/readme.txt", "x");
 
     testJson();
     testNormalize();
 
     // --- ModManager
     ModManager mm;
-    CHECK(mm.scan(mods.string()) == 3);
-    CHECK(mm.errors().size() == 2);
-    CHECK(mm.find("mapfix")->affectsSaves);
-    CHECK(mm.find("cheat")->plugins.size() == 2);
-    CHECK(mm.find("cheat")->plugins[0].params.size() == 1);
-    CHECK(mm.find("hdart")->files.size() == 2);          // mod.json excluded
+    CHECK(mm.scan(mods.string()) == 5);                   // every folder is a mod
+    CHECK(mm.find("zloose")->plugins.size() == 1 && mm.find("zloose")->plugins[0].name == "Loose");
+    CHECK(mm.find("mapfix")->affectsSaves && !mm.find("hdart")->affectsSaves);
+    const Mod* cheat = mm.find("cheat");
+    CHECK(cheat->plugins.size() == 2);                    // AlwaysWin from its plugins.js, then Plain.js; Unused is off
+    CHECK(cheat->plugins[0].name == "AlwaysWin" && cheat->plugins[0].params.size() == 1);
+    CHECK(cheat->plugins[1].name == "Plain" && cheat->plugins[1].params.empty());
+    CHECK(cheat->paramOverrides.size() == 1 && cheat->paramOverrides[0].plugin == "FilterController" &&
+          cheat->paramOverrides[0].status == 0 && cheat->paramOverrides[0].params.empty());
+    const Mod* hdm = mm.find("hdart");
+    CHECK(hdm->plugins.empty() && hdm->paramOverrides.size() == 1 && hdm->paramOverrides[0].status == -1);
+    CHECK(hdm->paramOverrides[0].params.size() == 1 && hdm->paramOverrides[0].params[0].second == "1280");
+    CHECK(hdm->files.size() == 3);                        // its plugins.js is merged, not a file override; Dup matched entry by entry
     CHECK(mm.enabledDirs().empty());                      // everything starts disabled
 
     // --- Vfs: base only
@@ -111,7 +138,7 @@ int main() {
     CHECK(r && !r->encrypted && r->path.find("hdart") != std::string::npos);
 
     // --- plugin parameter overrides
-    CHECK(mm.find("hdart")->paramOverrides.size() == 1);   // entry without a plugin name is skipped
+    CHECK(mm.find("hdart")->paramOverrides.size() == 1);   // only the changed parameter
     auto po = mm.paramOverrides();                          // hdart and mapfix are enabled here
     CHECK(po.size() == 1 && po[0].plugin == "TerraxLighting" && po[0].params[0].second == "1280");
     mm.setEnabled("hdart", false);
@@ -133,9 +160,9 @@ int main() {
     mm.apply({{"mapfix", false}, {"cheat", true}});
     CHECK(mm.mods()[0].id == "mapfix" && !mm.mods()[0].enabled);
     CHECK(mm.mods()[1].id == "cheat" && mm.mods()[1].enabled);
-    CHECK(mm.mods().size() == 3);                         // hdart kept, after the listed ones
+    CHECK(mm.mods().size() == 5);                         // hdart, readme and zloose kept, after the listed ones
     mm.apply({{"nope", true}});
-    CHECK(mm.mods().size() == 3);
+    CHECK(mm.mods().size() == 5);
     mm.setEnabled("cheat", false);
     mm.setActive(false);
 
@@ -145,16 +172,16 @@ int main() {
     ModManager again;
     again.scan(mods.string());
     again.loadConfig(ini.string());
-    CHECK(again.mods().size() == 3 && !again.active());
-    for (size_t i = 0; i < 3; i++) {
+    CHECK(again.mods().size() == 5 && !again.active());
+    for (size_t i = 0; i < 5; i++) {
         CHECK(again.mods()[i].id == mm.mods()[i].id);
         CHECK(again.mods()[i].enabled == mm.mods()[i].enabled);
     }
-    put(mods / "zz_new/mod.json", "{}");
+    put(mods / "zz_new/img/x.png", "x");
     ModManager third;
     third.scan(mods.string());
     third.loadConfig(ini.string());
-    CHECK(third.mods().size() == 4 && third.mods().back().id == "zz_new" && !third.mods().back().enabled);
+    CHECK(third.mods().size() == 6 && third.mods().back().id == "zz_new" && !third.mods().back().enabled);
 
     fs::remove_all(root);
     std::printf(failures ? "%d FAILED\n" : "all tests passed\n", failures);
