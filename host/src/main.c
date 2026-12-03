@@ -464,6 +464,18 @@ static void worker(void *arg) {
 }
 
 int main(int argc, char **argv) {
+    /* Installed as an NSP (tools/nsp/mknsp.py --nro: nroloader under the title id below), libnx must end the process the way a
+       kernel-started NSO does, with ISelfController::Exit (exit mode 1), or HOME says "The software was closed because an error
+       occurred" on every quit. Run from hbmenu the NRO must still return to its loader, so only under the title id. */
+    int as_title = 0;
+    {
+        extern u32 __nx_applet_exit_mode;
+        u64 pid = 0;
+        if (R_SUCCEEDED(svcGetInfo(&pid, InfoType_ProgramId, CUR_PROCESS_HANDLE, 0)) && pid == 0x01005CB000020000ULL) {
+            __nx_applet_exit_mode = 1;
+            as_title = 1;
+        }
+    }
     g_log = fopen(BASE "/log.txt", "w");
     say("fh-nx host\n");
     snprintf(g_nro, sizeof g_nro, "%s", argc > 0 && argv[0] ? argv[0] : BASE "/../fh-nx.nro");
@@ -526,5 +538,6 @@ int main(int argc, char **argv) {
     else threadClose(&th);
     cpu_boost_exit();
     if (g_log) fclose(g_log);
+    if (as_title) fsdevCommitDevice("sdmc");   /* libnx's Exit path never returns to the loader, which would commit the virtual SD */
     return 0;
 }
