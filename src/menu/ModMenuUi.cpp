@@ -312,9 +312,9 @@ void ModMenuUi::tabHelp() {
     ImGui::TextWrapped("Apply restarts the game with the new mod set: it asks first, then goes back to the title screen. "
                        "Save before you apply: progress since your last save is lost. Your save files are kept.");
     ImGui::Spacing();
-    ImGui::TextColored(kGood, "Tested");
+    ImGui::TextColored(kGood, "(tested)");
     ImGui::SameLine();
-    ImGui::TextWrapped("in green in a mod's details: the mod has been played on a Switch and works.");
+    ImGui::TextWrapped("marks a mod that has been tested on a Switch at least once.");
     ImGui::Spacing();
     ImGui::TextColored(kDim, "(untested)");
     ImGui::SameLine();
