@@ -23,6 +23,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
   service at all, for a sys-clk / Horizon OC profile or anything else that manages them.
 - **Widescreen now uses the PC Widescreen Mod** (1280x720) installed as a mod: the System tab's Widescreen button switches it
   on and off, and says so when the mod is missing (setup: `docs/ADVANCED.md`). The port's own 1110x624 mode is gone.
+  Tested on a Switch Lite: title, character select, intro video, the character intro and its choices, the save prompt,
+  the game-mode choice, the first map with its ambiance lines, and switching it on and off from the menu.
 - **The intro video plays straight from the game's `intro.webm`** (FFmpeg on the Switch): no more conversion on a PC.
 - **The intro video can be skipped** with A, B or + (the PC game cannot skip it).
 - **Apply in the menu asks first:** it restarts the game (back to the title, unsaved progress lost), so a box now says so

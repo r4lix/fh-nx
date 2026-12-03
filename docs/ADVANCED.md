@@ -54,6 +54,10 @@ not part of this repository. To set it up:
 3. In game, hold **−** > System > **Widescreen**, then Apply. The button is the same switch as the mod's checkbox in the Mods
    tab; without the mod installed it says so and stays off.
 
+Tested on a Switch Lite with this setup: title screen, character select (portraits centred), intro video, the character
+intro with its choices, the "Save your character info" prompt, the game-mode choice, the first map with ambiance lines in
+the bottom strip, and the menu's Widescreen switch with Apply (restart into and out of 1280x720).
+
 ## Intro video
 
 The game's own `www/movies/intro.webm` (VP9 + Opus) plays as it is: the host decodes it with FFmpeg (`host/src/video.c`), at
