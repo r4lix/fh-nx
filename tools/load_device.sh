@@ -7,6 +7,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SW=${SWTOOLS:-/c/Users/Admin/Documents/sh2-nx/port-sh2-nx/tools}
 RUN=${1:-45}
 for f in env.js boot.js; do curl -s --max-time 30 -T "$ROOT/host/js/$f" "ftp://$IP:5002/switch/fh-nx/js/$f"; done
+curl -s --max-time 30 -T /dev/null "ftp://$IP:5002/switch/fh-nx/js/use_sd_js"   # the NRO runs these instead of its built-in copies
 for f in "RPG%20File1.sav" "RPG%20Global.sav"; do curl -s --max-time 30 --ftp-create-dirs -T "$ROOT/build/save/$f" "ftp://$IP:5002/switch/fh-nx/save/$(printf '%s' "$f" | sed 's/%/%25/g')"; done
 curl -s --max-time 8 -Q "DELE /switch/fh-nx/log.txt" "ftp://$IP:5002/" >/dev/null 2>&1 || true
 python "$SW/swremote.py" "PRESS A" "sleep 8" >/dev/null

@@ -4,6 +4,7 @@
 IP=${SWITCH_IP:-172.31.99.188}; ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SW=${SWTOOLS:-/c/Users/Admin/Documents/sh2-nx/port-sh2-nx/tools}; WAIT=${1:-150}
 for f in env.js boot.js; do curl -s --max-time 30 -T "$ROOT/host/js/$f" "ftp://$IP:5002/switch/fh-nx/js/$f"; done
+curl -s --max-time 30 -T /dev/null "ftp://$IP:5002/switch/fh-nx/js/use_sd_js"   # the NRO runs these instead of its built-in copies
 sed 's/const MAPS = g.__maps || \[3, 93, 110, 74, 31, 53\];/const MAPS = g.__maps || [3, 93, 110, 74, 31, 53, 3, 93];/' "$ROOT/tests/bench_transfer.js" > "$ROOT/build/dev_xfer.js"
 curl -s --max-time 30 -T "$ROOT/build/dev_xfer.js" "ftp://$IP:5002/switch/fh-nx/www/js/dev_extra.js"
 curl -s --max-time 8 -Q "DELE /switch/fh-nx/log.txt" "ftp://$IP:5002/" >/dev/null 2>&1

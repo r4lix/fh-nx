@@ -11,14 +11,15 @@ The Switch has no browser, so fh-nx is a native host that runs the game's own RP
 - Audio is decoded with libvorbis and mixed in software (`host/src/audio_*.c`).
 - Sound, images and fonts are read from `sdmc:/switch/fh-nx/www` through a layered virtual file system (`src/vfs`) so that mods can override any file.
 
-`env.js` and `boot.js` are loaded from the SD card at start, so they can be edited without rebuilding the NRO.
+`env.js` and `boot.js` are built into the NRO (`host/src/js_embed.S`). For development, put them in `sdmc:/switch/fh-nx/js/`
+with an empty file `js/use_sd_js` next to them: the NRO then runs those instead, so they can be edited without rebuilding
+(the `tools/dev_*.sh` uploads do this).
 
 ## SD layout
 
 ```
 sdmc:/switch/fh-nx/
-  fh-nx.nro
-  js/env.js, js/boot.js
+  fh-nx.nro            the whole port (its scripts are built in)
   www/                 the game (MV "www" folder)
   mods/<id>/           one folder per mod
   mods.ini             which mods are enabled

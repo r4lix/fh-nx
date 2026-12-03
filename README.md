@@ -26,6 +26,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
   Tested on a Switch Lite: title, character select, intro video, the character intro and its choices, the save prompt,
   the game-mode choice, the first map with its ambiance lines, and switching it on and off from the menu.
 - **The intro video plays straight from the game's `intro.webm`** (FFmpeg on the Switch): no more conversion on a PC.
+- **The release is just `fh-nx.nro`:** the port's scripts are built into it. A `js` folder left in `sdmc:/switch/fh-nx/` by an
+  earlier release is no longer used and can be deleted.
 - **The intro video can be skipped** with A, B or + (the PC game cannot skip it).
 - **Apply in the menu asks first:** it restarts the game (back to the title, unsaved progress lost), so a box now says so
   and waits for Restart now; Cancel or B keeps the changes staged.
@@ -43,7 +45,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
 
 ## Install
 
-1. Download `fh-nx.zip` from the [latest release](https://github.com/r4lix/fh-nx/releases/latest) and extract it to the root of your SD card. This creates `sdmc:/switch/fh-nx/`.
+1. Download `fh-nx.nro` from the [latest release](https://github.com/r4lix/fh-nx/releases/latest) and copy it to
+   `sdmc:/switch/fh-nx/fh-nx.nro` (create the `fh-nx` folder). It is the whole port: nothing else to install.
 2. Copy the game's `www` folder (the one holding `js`, `img`, `audio`, `data`...) to `sdmc:/switch/fh-nx/www`.
 3. Launch **Fear & Hunger** from the homebrew menu. For full speed, open the homebrew menu through a game (hold **R** while
    starting any game): the game then runs with V8's JIT. Opened from the album it still works, just slower.

@@ -39,7 +39,12 @@ MODS_SRC := src/mods.cpp src/mods_menu.cpp ../src/vfs/Vfs.cpp ../src/vfs/ModMana
 MODS_OBJ := $(addprefix $(B)/mods_,$(addsuffix .o,$(notdir $(basename $(MODS_SRC)))))
 $(foreach f,$(MODS_SRC),$(eval $(B)/mods_$(notdir $(basename $(f))).o: $(f) src/mods.h src/mods_state.hpp src/mods_menu.h src/cpu_boost.h v8/quickjs.h ; @mkdir -p $(B) ; $(CXX) $(CXXFLAGS_HOST) -c $$< -o $$@))
 
-HOST_OBJ := $(addprefix $(B)/,main.o cpu_boost.o nx_common.o js_gl.o js_canvas.o audio_mix.o audio_out.o video.o)
+# the port's scripts inside the NRO (main.c run_script)
+$(B)/js_embed.o: src/js_embed.S js/env.js js/boot.js
+	@mkdir -p $(B)
+	$(CC) $(ARCH) -c $< -o $@
+
+HOST_OBJ := $(addprefix $(B)/,main.o cpu_boost.o nx_common.o js_gl.o js_canvas.o audio_mix.o audio_out.o video.o js_embed.o)
 $(B)/fh-nx.elf: $(HOST_OBJ) $(MODS_OBJ) $(THIRD_OBJ) $(B)/qjs_v8.o $(B)/fh-nx.nacp
 	$(CXX) $(HOST_OBJ) $(B)/qjs_v8.o $(THIRD_OBJ) $(MODS_OBJ) $(LDFLAGS) -Wl,-Map,$(B)/fh-nx.map \
 	    -Wl,--start-group -lv8_monolith -labsl -lchrome_zlib -lcompression_utils_portable -Wl,--end-group \

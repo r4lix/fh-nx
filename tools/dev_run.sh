@@ -6,6 +6,7 @@
 IP=${SWITCH_IP:-172.31.99.188}; ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SW=${SWTOOLS:-/c/Users/Admin/Documents/sh2-nx/port-sh2-nx/tools}; RUN=${1:-40}; SLOT=${2:-1}
 for f in env.js boot.js; do curl -s --max-time 30 -T "$ROOT/host/js/$f" "ftp://$IP:5002/switch/fh-nx/js/$f"; done
+curl -s --max-time 30 -T /dev/null "ftp://$IP:5002/switch/fh-nx/js/use_sd_js"   # the NRO runs these instead of its built-in copies
 [ -f "$ROOT/tests/dev_coarse.js" ] && curl -s --max-time 30 -T "$ROOT/tests/dev_coarse.js" "ftp://$IP:5002/switch/fh-nx/www/js/dev_extra.js"
 curl -s --max-time 8 -Q "DELE /switch/fh-nx/log.txt" "ftp://$IP:5002/" >/dev/null 2>&1
 python "$SW/swremote.py" "PRESS A" "sleep 10" | tail -1

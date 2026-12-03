@@ -185,6 +185,21 @@ static int run_file(JSContext *ctx, const char *path) {
     return 1;
 }
 
+/* The port's scripts are built into the NRO (src/js_embed.S): the release is the .nro alone, and an old js/ folder left on the
+   SD card by an earlier release cannot run with a newer NRO. Development: with sdmc:/switch/fh-nx/js/use_sd_js present, the
+   scripts in that folder run instead (tools/dev_*.sh upload them and the marker). */
+extern const char fh_env_js[], fh_env_js_end[], fh_boot_js[], fh_boot_js_end[];
+static int run_script(JSContext *ctx, const char *name, const char *start, const char *end) {
+    char path[96];
+    snprintf(path, sizeof path, BASE "/js/%s", name);
+    FILE *dev = fopen(BASE "/js/use_sd_js", "r");
+    if (dev) { fclose(dev); say("js: %s from the SD card (js/use_sd_js)\n", name); return run_file(ctx, path); }
+    JSValue r = JS_Eval(ctx, start, (size_t)(end - start), path, JS_EVAL_TYPE_GLOBAL);
+    if (JS_IsException(r)) { nx_dump_exception(ctx); return 0; }
+    JS_FreeValue(ctx, r);
+    return 1;
+}
+
 /* ---- the menu's Debug tab ------------------------------------------------------------------------ */
 
 /* Menu opening: ask the game (boot.js __debugMenuState) for its cheat state, map and item lists. */
@@ -326,8 +341,7 @@ static int run_session(void) {
     }
     JS_SetPropertyStr(ctx, g, "__nx", nx);
 
-    const char *entry = BASE "/js/boot.js";
-    int ok = run_file(ctx, BASE "/js/env.js") && run_file(ctx, entry);
+    int ok = run_script(ctx, "env.js", fh_env_js, fh_env_js_end) && run_script(ctx, "boot.js", fh_boot_js, fh_boot_js_end);
     JSValue tick = JS_GetPropertyStr(ctx, g, "__tick");
     int errors = 0;
     u64 frames = 0, t_js = 0, t_swap = 0;

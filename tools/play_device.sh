@@ -11,6 +11,7 @@ LABEL=${1:-run}
 NXLINK=${DEVKITPRO:-/opt/devkitpro}/tools/bin/nxlink
 
 for f in env.js boot.js; do curl -s --max-time 30 -T "$ROOT/host/js/$f" "ftp://$IP:5002/switch/fh-nx/js/$f" || { echo "upload $f failed"; exit 1; }; done
+curl -s --max-time 30 -T /dev/null "ftp://$IP:5002/switch/fh-nx/js/use_sd_js"   # the NRO runs these instead of its built-in copies
 curl -s --max-time 8 -Q "DELE /switch/fh-nx/log.txt" "ftp://$IP:5002/" >/dev/null 2>&1 || true
 
 python "$SW/swremote.py" "PRESS A" "sleep 8" >/dev/null                       # hbmenu -> sphaira
