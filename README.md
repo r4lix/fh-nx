@@ -25,6 +25,8 @@ Use it at your own risk. I cannot guarantee support, stability, compatibility, s
   on and off, and says so when the mod is missing (setup: `docs/ADVANCED.md`). The port's own 1110x624 mode is gone.
 - **The intro video plays straight from the game's `intro.webm`** (FFmpeg on the Switch): no more conversion on a PC.
 - **The intro video can be skipped** with A, B or + (the PC game cannot skip it).
+- **Apply in the menu asks first:** it restarts the game (back to the title, unsaved progress lost), so a box now says so
+  and waits for Restart now; Cancel or B keeps the changes staged.
 - Dialog boxes, choices and ambiance (gab) lines behave as on PC again: the port no longer moves centred boxes away from the
   player, moves choices, or hides gab lines while a dialog box is open.
 - Widescreen: ambiance (gab) lines sit in the bottom strip of the 720-pixel screen, as they do on the original 624-pixel one,

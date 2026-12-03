@@ -36,10 +36,16 @@ public:
     void resetFocus() { focusFirst_ = true; }
 
     // Where the Apply/Reset buttons were drawn last frame, so tests can click them.
-    struct Rects { ImVec2 apply, reset, master; };
+    struct Rects { ImVec2 apply, reset, master, confirm, cancel; };
+
+    // The "Restart the game?" box after Apply is open: B should cancel it instead of closing the menu.
+    bool confirming() const { return confirm_; }
+    void cancelConfirm() { cancelReq_ = true; }
     const Rects& rects() const { return rects_; }
 
 private:
+    bool confirmRestart(ImVec2 display);
+    bool confirm_ = false, cancelReq_ = false;
     ModMenuModel& model_;
     ControlsModel* controls_;
     SettingsModel* settings_;

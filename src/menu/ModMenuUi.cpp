@@ -76,11 +76,7 @@ bool ModMenuUi::draw(const Header& header, ImVec2 display) {
     planLine(model_.plan());
     bool dirty = model_.dirty();
     ImGui::BeginDisabled(!dirty);
-    if (ImGui::Button("Apply")) {
-        applied_ = model_.plan();
-        applyFailed_ = !model_.apply();
-        applied = true;
-    }
+    if (ImGui::Button("Apply")) confirm_ = true;             // every Apply restarts the game: ask first (confirmRestart)
     rects_.apply = ImGui::GetItemRectMin();
     ImGui::SameLine();
     if (ImGui::Button("Reset")) model_.reset();
@@ -89,6 +85,7 @@ bool ModMenuUi::draw(const Header& header, ImVec2 display) {
     ImGui::End();
 
     infoPane(ImVec2(marginX + leftW + gap, marginY), ImVec2(display.x - marginX * 2 - leftW - gap, 240.f));
+    if (confirmRestart(display)) applied = true;
     if (focusNow) focusFirst_ = false;
     return applied;
 }
@@ -102,16 +99,43 @@ void ModMenuUi::takeFocus() {
     ImGui::SetNavCursorVisible(true);
 }
 
-void ModMenuUi::planLine(const ModMenuModel::Plan& p) {
+void ModMenuUi::planLine(const ModMenuModel::Plan&) {
     if (!model_.dirty()) {
         ImGui::TextColored(kDim, "No pending changes");
         return;
     }
-    std::string s = "Apply will:";
-    if (p.reloadAssets) s += " reload assets";
-    if (p.restartRuntime) s += p.reloadAssets ? ", restart game runtime" : " restart game runtime";
-    if (!p.reloadAssets && !p.restartRuntime) s += " save the order";
-    ImGui::TextUnformatted(s.c_str());
+    ImGui::TextColored(kWarn, "Apply restarts the game: unsaved progress is lost.");
+}
+
+// Apply restarts the game in a fresh runtime (back to the title), whatever changed, so it asks first. The pad cursor
+// starts on Cancel: a second A press does not restart by accident. B cancels too (cancelConfirm, from the menu's B).
+// Returns true when the player confirmed and the staged changes were applied.
+bool ModMenuUi::confirmRestart(ImVec2 display) {
+    const char* id = "Restart the game?###restart";
+    if (!confirm_) return false;
+    if (!ImGui::IsPopupOpen(id)) ImGui::OpenPopup(id);
+    ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    bool done = false;
+    if (ImGui::BeginPopupModal(id, nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                                                ImGuiWindowFlags_NoSavedSettings)) {
+        ImGui::TextColored(kWarn, "Applying these changes restarts the game.");
+        ImGui::TextUnformatted("You go back to the title screen: progress since your last save is lost.");
+        ImGui::Spacing();
+        if (ImGui::Button("Restart now")) {
+            applied_ = model_.plan();
+            applyFailed_ = !model_.apply();
+            done = true;
+        }
+        rects_.confirm = ImGui::GetItemRectMin();
+        ImGui::SameLine();
+        bool cancel = ImGui::Button("Cancel") || cancelReq_;
+        rects_.cancel = ImGui::GetItemRectMin();
+        if (ImGui::IsWindowAppearing()) { ImGui::SetKeyboardFocusHere(-1); ImGui::SetNavCursorVisible(true); }
+        if (done || cancel) { confirm_ = false; ImGui::CloseCurrentPopup(); }
+        ImGui::EndPopup();
+    }
+    cancelReq_ = false;
+    return done;
 }
 
 void ModMenuUi::tabMods() {
@@ -284,8 +308,8 @@ void ModMenuUi::tabHelp() {
     ImGui::Spacing();
     ImGui::TextWrapped("Changes are staged. Nothing happens until you press Apply; Reset throws them away.");
     ImGui::Spacing();
-    ImGui::TextWrapped("Image, audio and data mods apply by reloading assets. Mods that add plugins "
-                       "or change plugin settings also restart the game runtime (not your save).");
+    ImGui::TextWrapped("Apply restarts the game with the new mod set: it asks first, then goes back to the title screen. "
+                       "Save before you apply: progress since your last save is lost. Your save files are kept.");
     ImGui::Spacing();
     ImGui::TextColored(kDim, "(untested)");
     ImGui::SameLine();

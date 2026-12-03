@@ -79,8 +79,22 @@ int main() {
 
     model.toggle(0);
     frame(ui);
+    // Apply only opens the "Restart the game?" box; Cancel closes it and keeps the change staged.
+    click(ui, ui.rects().apply);
+    CHECK(ui.confirming() && model.dirty() && !mm.mods()[0].enabled);
+    click(ui, ui.rects().cancel);
+    CHECK(!ui.confirming() && model.dirty() && !mm.mods()[0].enabled);
+    // B (cancelConfirm) closes it too.
+    click(ui, ui.rects().apply);
+    CHECK(ui.confirming());
+    ui.cancelConfirm();
+    frame(ui); frame(ui);
+    CHECK(!ui.confirming() && model.dirty());
+    // Apply, then Restart now.
+    click(ui, ui.rects().apply);
+    CHECK(ui.confirming());
     ImGuiIO& i2 = ImGui::GetIO();
-    ImVec2 at = ui.rects().apply;
+    ImVec2 at = ui.rects().confirm;
     i2.AddMousePosEvent(at.x + 4, at.y + 4);
     frame(ui);
     i2.AddMouseButtonEvent(0, true);

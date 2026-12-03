@@ -245,6 +245,7 @@ extern "C" int menu_frame(const MenuInput* in) {
     uint64_t down = in->buttons & ~g.prev;
     g.prev = in->buttons;
     bool closeRequested = (down & HidNpadButton_B) || (down & HidNpadButton_Minus);
+    if (closeRequested && g.ui->confirming()) { g.ui->cancelConfirm(); closeRequested = false; }   /* B cancels the restart box */
 
     ImGui::NewFrame();
     if (g.snapTex) {                                         /* the game's last frame, dimmed, stays visible behind the panels */
