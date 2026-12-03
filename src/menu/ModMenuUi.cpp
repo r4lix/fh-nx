@@ -13,6 +13,7 @@ std::string lowerStr(std::string s) {
 
 const ImVec4 kWarn(1.0f, 0.78f, 0.25f, 1.0f);
 const ImVec4 kDim(0.62f, 0.66f, 0.72f, 1.0f);
+const ImVec4 kGood(0.45f, 0.85f, 0.5f, 1.0f);
 
 } // namespace
 
@@ -311,6 +312,10 @@ void ModMenuUi::tabHelp() {
     ImGui::TextWrapped("Apply restarts the game with the new mod set: it asks first, then goes back to the title screen. "
                        "Save before you apply: progress since your last save is lost. Your save files are kept.");
     ImGui::Spacing();
+    ImGui::TextColored(kGood, "Tested");
+    ImGui::SameLine();
+    ImGui::TextWrapped("in green in a mod's details: the mod has been played on a Switch and works.");
+    ImGui::Spacing();
     ImGui::TextColored(kDim, "(untested)");
     ImGui::SameLine();
     ImGui::TextWrapped("marks a mod nobody has run on a Switch yet. It may not work.");
@@ -382,8 +387,8 @@ void ModMenuUi::infoPane(ImVec2 pos, ImVec2 size) {
                            m->author.c_str());
     if (!m->description.empty()) ImGui::TextWrapped("%s", m->description.c_str());
     if (!m->url.empty()) ImGui::TextColored(kDim, "%s", m->url.c_str());
-    if (m->tested) ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.5f, 1.f), "Tested on a Switch");
-    else ImGui::TextColored(kWarn, "Untested on a Switch");
+    if (m->tested) ImGui::TextColored(kGood, "Tested");
+    else ImGui::TextColored(kWarn, "Untested");
     if (m->affectsSaves) ImGui::TextColored(kWarn, "Changes data that existing saves rely on.");
 
     ImGui::Separator();
