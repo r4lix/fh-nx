@@ -25,6 +25,8 @@ Translations go in
 | [Widescreen Mod](https://www.nexusmods.com/fearandhunger/mods/9) by yungrakin (16:9, 1280x720) | Works, [setup](docs/MODS.md#widescreen-mod) |
 | [Traduction française](https://www.nexusmods.com/fearandhunger/mods/32) by Futboy and Kiirozakura | Works, [setup](docs/MODS.md#translations) |
 | [Harbingers of the Cruel Age](https://www.nexusmods.com/fearandhunger/mods/140) by TainoFrog | Works |
+| [Immersive Censorship](https://www.nexusmods.com/fearandhunger/mods/13) by Platty Gems | Works |
+| [Better Text Input](https://www.nexusmods.com/fearandhunger/mods/73) by John Funger | Broken: needs a keyboard |
 
 Mods that replace the PC program (NW.js), such as FPS boosters, do not work. More in
 [`docs/MODS.md`](docs/MODS.md). Tried another mod? Open an issue with what worked or not.

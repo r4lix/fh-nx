@@ -28,6 +28,8 @@ A mod marked **(saves)** changes game data: switching it on or off can break exi
 | [Widescreen 16:9 (1280x720)](#widescreen-mod) | yungrakin | [Nexus Mods](https://www.nexusmods.com/fearandhunger/mods/9) | Works | Needs one file from this repository, see below |
 | [Traduction française](#translations) | Futboy, Kiirozakura | [Nexus Mods](https://www.nexusmods.com/fearandhunger/mods/32) | Works | Goes in `languages/fr/` |
 | Harbingers of the Cruel Age 1.0.7 | TainoFrog (from Jasanon's mod) | [Nexus Mods](https://www.nexusmods.com/fearandhunger/mods/140) | Works | Changes saves: start a new game. Put it above Widescreen in the list |
+| Immersive Censorship (SFW 1.1) | Platty Gems | [Nexus Mods](https://www.nexusmods.com/fearandhunger/mods/13) | Works | Put it above Widescreen, or its 4:3 title screen shows. With Harbingers, add the Immersive Censorship Compatibility Patch from the [Harbingers page](https://www.nexusmods.com/fearandhunger/mods/140) below both |
+| Better Text Input | John Funger | [Nexus Mods](https://www.nexusmods.com/fearandhunger/mods/73) | Broken | Its name screen only takes a keyboard's Enter key: a new game gets stuck there. Its `plugins.js` also needs Harbingers |
 
 **Works** = played on a Switch with no problem found. **Partly** = works with the problems listed. **Broken** = does not
 work on the port (yet).
