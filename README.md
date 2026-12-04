@@ -24,6 +24,7 @@ Translations go in
 |---|---|
 | [Widescreen Mod](https://www.nexusmods.com/fearandhunger/mods/9) by yungrakin (16:9, 1280x720) | Works, [setup](docs/MODS.md#widescreen-mod) |
 | [Traduction française](https://www.nexusmods.com/fearandhunger/mods/32) by Futboy and Kiirozakura | Works, [setup](docs/MODS.md#translations) |
+| [Harbingers of the Cruel Age](https://www.nexusmods.com/fearandhunger/mods/140) by TainoFrog | Works |
 
 Mods that replace the PC program (NW.js), such as FPS boosters, do not work. More in
 [`docs/MODS.md`](docs/MODS.md). Tried another mod? Open an issue with what worked or not.
@@ -54,4 +55,6 @@ Needs devkitPro with FFmpeg for the intro movie (`dkp-pacman -S switch-ffmpeg`).
 - **[Widescreen Mod](https://www.nexusmods.com/fearandhunger/mods/9)** by yungrakin, with a fullscreen script by BearTiger and
   enemy position shifting by LadyBaskerville.
 - **[Traduction française](https://www.nexusmods.com/fearandhunger/mods/32)** by Futboy and Kiirozakura.
+- **[Harbingers of the Cruel Age](https://www.nexusmods.com/fearandhunger/mods/140)** by TainoFrog, from Jasanon's original
+  mod.
 
