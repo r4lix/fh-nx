@@ -379,6 +379,11 @@ extern "C" int JS_ExecutePendingJob(JSRuntime* rt, JSContext** pctx) {
   if (pctx) *pctx = rt->ctx;
   v8::HandleScope hs(rt->iso);
   rt->iso->PerformMicrotaskCheckpoint();
+  // V8 posts its own work to the platform's foreground queue, among it the FinalizationRegistry cleanup that frees a sound
+  // once MV drops its buffer (env.js liveBuffers). Without running that queue no sound was ever freed: after ~500 sound
+  // effects the table was full and every new one stayed silent (issue #6).
+  while (v8::platform::PumpMessageLoop(g_platform.get(), rt->iso, v8::platform::MessageLoopBehavior::kDoNotWait)) {}
+  rt->iso->PerformMicrotaskCheckpoint();
   return 0;
 }
 extern "C" void JS_V8ExternalMemory(JSContext* ctx, int64_t delta) {

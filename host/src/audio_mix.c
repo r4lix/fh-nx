@@ -3,6 +3,7 @@
  * once and costs a few MB. Sources are linearly resampled to 48 kHz; looping seeks the decoder to the
  * loop start. All voice state is guarded by one mutex (JS thread calls in, audio thread mixes). */
 #include "audio_mix.h"
+void fh_log(const char *fmt, ...);   /* main.c */
 
 #include <math.h>
 #include <stdlib.h>
@@ -35,7 +36,7 @@ typedef struct {
     size_t size;
     int channels, rate;
     int64_t frames;
-    int used;
+    int used;                           /* references: MV loads a sound effect again for every play, the same bytes share one */
     int is_pcm;                         /* data is decoded interleaved stereo float (audio_mix_add_pcm), not Ogg Vorbis */
 } Sound;
 
@@ -260,10 +261,31 @@ static double argd(JSContext *ctx, JSValueConst *argv, int i) {
     return d;
 }
 
+static JSValue sound_info(JSContext *ctx, int id) {
+    const Sound *s = &g_sounds[id];
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "id", JS_NewInt32(ctx, id));
+    JS_SetPropertyStr(ctx, o, "channels", JS_NewInt32(ctx, s->channels));
+    JS_SetPropertyStr(ctx, o, "rate", JS_NewInt32(ctx, s->rate));
+    JS_SetPropertyStr(ctx, o, "length", JS_NewFloat64(ctx, (double)s->frames));
+    JS_SetPropertyStr(ctx, o, "duration", JS_NewFloat64(ctx, (double)s->frames / s->rate));
+    return o;
+}
+
 static JSValue au_load(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv) {
     size_t len = 0;
     const uint8_t *src = argc ? view_bytes(ctx, argv[0], &len) : NULL;
     if (!src || len < 64) return JS_NULL;
+    AM_LOCK(&g_mutex);                                   /* the same file again: one more reference to the loaded copy */
+    for (int i = 1; i < MAX_SOUNDS; i++) {
+        Sound *s = &g_sounds[i];
+        if (s->used && !s->is_pcm && s->size == len && memcmp(s->data, src, len) == 0) {
+            s->used++;
+            AM_UNLOCK(&g_mutex);
+            return sound_info(ctx, i);
+        }
+    }
+    AM_UNLOCK(&g_mutex);
     uint8_t *copy = malloc(len);
     memcpy(copy, src, len);
     MemSrc ms = {copy, len, 0};
@@ -279,23 +301,20 @@ static JSValue au_load(JSContext *ctx, JSValueConst self, int argc, JSValueConst
     int id = -1;
     for (int i = 1; i < MAX_SOUNDS; i++) if (!g_sounds[i].used) { id = i; break; }
     if (id > 0) g_sounds[id] = (Sound){copy, len, ch, rate, total, 1};
+    int inUse = 0;
+    for (int i = 1; i < MAX_SOUNDS; i++) inUse += g_sounds[i].used != 0;
     AM_UNLOCK(&g_mutex);
-    if (id < 0) { free(copy); return JS_NULL; }
-
-    JSValue o = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, o, "id", JS_NewInt32(ctx, id));
-    JS_SetPropertyStr(ctx, o, "channels", JS_NewInt32(ctx, ch));
-    JS_SetPropertyStr(ctx, o, "rate", JS_NewInt32(ctx, rate));
-    JS_SetPropertyStr(ctx, o, "length", JS_NewFloat64(ctx, (double)total));
-    JS_SetPropertyStr(ctx, o, "duration", JS_NewFloat64(ctx, (double)total / rate));
-    return o;
+    static unsigned loads;
+    if (id < 0) { fh_log("audio: sound table full (%d), sound dropped\n", inUse); free(copy); return JS_NULL; }
+    if (++loads % 64 == 0) fh_log("audio: %u sound files loaded, %d in memory\n", loads, inUse);
+    return sound_info(ctx, id);
 }
 
 static JSValue au_release(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv) {
     int32_t id = 0;
     JS_ToInt32(ctx, &id, argv[0]);
     AM_LOCK(&g_mutex);
-    if (id > 0 && id < MAX_SOUNDS && g_sounds[id].used) {
+    if (id > 0 && id < MAX_SOUNDS && g_sounds[id].used && --g_sounds[id].used == 0) {
         for (int i = 0; i < MAX_VOICES; i++) if (g_voices[i].used && g_voices[i].sound == id) voice_free(&g_voices[i]);
         free(g_sounds[id].data);
         memset(&g_sounds[id], 0, sizeof(Sound));
